@@ -143,6 +143,33 @@ export async function getCategoryTree(): Promise<CategoryNode[]> {
   return res.error === null ? (res.data.data ?? []) : [];
 }
 
+/** One cell of the category overview: a domain or a shelf group, with its fastest risers. */
+export interface OverviewCell {
+  key: string;
+  name: string;
+  nameEn?: string;
+  count: number;
+  /** Up to 3 by 7-day growth; lists, tutorials and flat repos left out, so it may be shorter or empty. */
+  top: { id: string; name: string; iconUrl?: string; stars: number; d7: number }[];
+}
+
+export interface Overview {
+  domains: OverviewCell[];
+  shelves: OverviewCell[];
+}
+
+/**
+ * The overview panel of the GitHub and apps boards (GET /v1/overview, from
+ * the nightly boards job). Null until its first run (404) or on any error:
+ * the panel then shows names and counts only.
+ */
+export async function getOverview(): Promise<Overview | null> {
+  const res = await apiGet<{ data: Overview }>(`/overview`, 3600);
+  if (res.error !== null || !res.data?.data) return null;
+  const d = res.data.data;
+  return { domains: d.domains ?? [], shelves: d.shelves ?? [] };
+}
+
 /** Form-facet chips with counts, in the order the chips show them. */
 export async function getFacets(): Promise<TypeFacet[]> {
   const res = await apiGet<{ data: TypeFacet[] }>(`/facets/type`, 3600);

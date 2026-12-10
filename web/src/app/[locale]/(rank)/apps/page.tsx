@@ -2,7 +2,7 @@ import { DEV_SHELVES, shelfLabelKey } from '@/lib/shelves';
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
-import { getApps, getShelfCounts, type AppKind, type AppSort, type OS } from '@/lib/data';
+import { getApps, getOverview, getShelfCounts, type AppKind, type AppSort, type OS } from '@/lib/data';
 import { Pagination } from '@/components/rank/Pagination';
 import { PageShell } from '@/components/rank/PageShell';
 import { fmtInt, srButton } from '@/components/ui';
@@ -100,9 +100,10 @@ export default async function AppsPage({
   const sort: AppSort = (SORTS as string[]).includes(searchParams.sort ?? '') ? (searchParams.sort as AppSort) : 'hot';
   const page = Math.max(1, Math.floor(Number(searchParams.page)) || 1);
 
-  const [{ items, total }, counts] = await Promise.all([
+  const [{ items, total }, counts, overview] = await Promise.all([
     getApps({ os, kind, shelf, sort, limit: PER_PAGE, page }),
     getShelfCounts(),
+    getOverview(),
   ]);
   // A shelf with nothing on it stays out of the filter until the boards job
   // counts something there; the one being viewed always shows. Without the
@@ -227,7 +228,12 @@ export default async function AppsPage({
         overview={{
           title: cn('shelvesTitle', { n: shelfChips.length }),
           hint: cn('shelvesHint'),
-          cards: [...shelfChips, ...(devChip ? [devChip] : [])],
+          cards: [...shelfChips, ...(devChip ? [devChip] : [])].map((c) => ({
+            ...c,
+            // rank.shelfMDesc_<group> comes with the ranking line's copy; until then no line.
+            desc: tr.has(`shelfMDesc_${c.key}`) ? (tr(`shelfMDesc_${c.key}` as never) as string) : undefined,
+            top: overview?.shelves.find((x) => x.key === c.key)?.top.map((r) => r.name),
+          })),
         }}
       />
 

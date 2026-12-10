@@ -7,6 +7,7 @@ import {
   getCategoryTree,
   getDomainVerdict,
   getFacets,
+  getOverview,
   getHeatmap,
   getTrends,
   searchRepos,
@@ -72,7 +73,7 @@ export async function GithubList({ locale, filters: f }: { locale: string; filte
   // A form picked by hand wins over the switch.
   const listsSwitch = !(f.type && LIST_TYPES.includes(f.type));
   const hideLists = listsSwitch && !f.lists;
-  const [tree, facets, res, heat, picked] = await Promise.all([
+  const [tree, facets, res, heat, picked, overview] = await Promise.all([
     getCategoryTree(),
     getFacets(),
     searchRepos({
@@ -88,6 +89,7 @@ export async function GithubList({ locale, filters: f }: { locale: string; filte
     }),
     f.category ? getHeatmap() : Promise.resolve([]),
     domainView && f.category ? getDomainVerdict(f.category) : Promise.resolve(null),
+    getOverview(),
   ]);
   // The domain and its group, for the breadcrumb, the heading and the menus.
   const node = f.category ? findCategory(tree, f.category) : undefined;
@@ -131,9 +133,17 @@ export async function GithubList({ locale, filters: f }: { locale: string; filte
   const byCount = (a: CategoryNode, z: CategoryNode) => z.count - a.count;
   const domains = tree.filter((g) => g.path !== APPS_DOMAIN && g.count > 0).sort(byCount);
   const appsNode = tree.find((g) => g.path === APPS_DOMAIN);
+  // A domain's display name and one-line description live in messages
+  // (rank.domain_<top>, rank.domainDesc_<top>, every locale); the tree's
+  // name/nameEn is the fallback and the only source for leaves.
+  const label = (g: CategoryNode): string =>
+    !g.path.includes('/') && t.has(`domain_${g.path}`) ? t(`domain_${g.path}` as never) : categoryLabel(g, locale);
+  const descOf = (path: string): string | undefined =>
+    t.has(`domainDesc_${path}`) ? (t(`domainDesc_${path}` as never) as string) : undefined;
+  const topOf = (path: string) => overview?.domains.find((c) => c.key === path)?.top.map((r) => r.name);
   const chip = (g: CategoryNode): NavChip => ({
     key: g.path,
-    label: categoryLabel(g, locale),
+    label: label(g),
     href: to({ category: g.path }),
     count: g.count,
     active: g.path === f.category || (g.path === groupPath && !isLeaf),
@@ -141,6 +151,7 @@ export async function GithubList({ locale, filters: f }: { locale: string; filte
   const domainChips = domains.map((g) => ({ ...chip(g), active: g.path === groupPath }));
   const subs = (group?.children ?? []).filter((c) => c.count > 0 || c.path === f.category).sort(byCount);
   const appsLabel = t('navApps');
+  const appsDesc = descOf(APPS_DOMAIN) ?? cn('appsLinkDesc');
   const appsChip: NavChip | undefined = appsNode && { key: APPS_DOMAIN, label: appsLabel, href: '/apps', count: appsNode.count };
 
   const groups: NavGroup[] = [
@@ -264,7 +275,7 @@ export async function GithubList({ locale, filters: f }: { locale: string; filte
         sub={
           group && subs.length > 1
             ? {
-                label: categoryLabel(group, locale),
+                label: label(group),
                 all: { key: group.path, label: b('all'), href: to({ category: group.path }), count: group.count, active: !isLeaf },
                 chips: subs.map((c) => ({ ...chip(c), active: c.path === f.category })),
               }
@@ -293,12 +304,12 @@ export async function GithubList({ locale, filters: f }: { locale: string; filte
         overview={{
           title: cn('overviewTitle', { n: domains.length }),
           hint: cn('overviewHint'),
-          cards: domains.map((g) => ({ ...chip(g), active: g.path === groupPath })),
+          cards: domains.map((g) => ({ ...chip(g), active: g.path === groupPath, desc: descOf(g.path), top: topOf(g.path) })),
           footer: appsChip && (
             <Link href="/apps" className="flex flex-wrap items-baseline gap-x-2.5 text-[13px] text-ink-3 hover:text-ink">
               <b className="font-semibold text-ink">{appsLabel}</b>
               <span className="font-mono text-[12px]">{fmtInt(appsChip.count ?? 0)}</span>
-              <span>{cn('appsLinkDesc')}</span>
+              <span>{appsDesc}</span>
               <span className="ml-auto font-semibold text-ink">{cn('appsLinkGo')}</span>
             </Link>
           ),
