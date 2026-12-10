@@ -340,3 +340,55 @@ func TestModels(t *testing.T) {
 		t.Fatalf("quiet hot = %v", got)
 	}
 }
+
+func TestDevelopersRisingByWeek(t *testing.T) {
+	week := func(r Row, d7 float64) Row { r.Growth.D7 = f(d7); r.Labels.Type = "tool"; return r }
+	c := corpus(
+		// al wins the day, bo the week: rising follows the week.
+		week(repo("al/one", "al", 3000, 500, []string{"ai/llm-serving"}), 600),
+		week(repo("bo/one", "bo", 2000, 10, []string{"ai/llm-serving"}), 400),
+		week(repo("bo/two", "bo", 9000, 10, []string{"ai/llm-serving"}), 500),
+	)
+	profiles := map[string]Profile{"al": {Login: "al", Type: "User"}, "bo": {Login: "bo", Type: "User"}}
+	rising, merit := c.Developers(Group{Key: "all"}, profiles)
+	if got := logins(rising); !reflect.DeepEqual(got, []string{"bo", "al"}) {
+		t.Fatalf("rising = %v; want bo (900 this week) then al (600)", got)
+	}
+	bo := rising[0]
+	if bo.Growth7 != 900 || bo.Growth != 20 || bo.Score != 900 {
+		t.Fatalf("bo = %+v", bo)
+	}
+	// The showpiece is the week's biggest gain, not the most-starred repo.
+	h := bo.HotRepo
+	if h == nil || h.ID != "bo/two" || h.D7 != 500 || h.Type != "tool" || h.Stars != 9000 || bo.TopRepo != "bo/two" {
+		t.Fatalf("bo hot repo = %+v", h)
+	}
+	if merit[0].HotRepo == nil {
+		t.Fatal("merit rows carry the hot repo too")
+	}
+	if ids := HotRepoIDs(rising, merit); !reflect.DeepEqual(ids, []string{"al/one", "bo/two"}) {
+		t.Fatalf("hot ids = %v", ids)
+	}
+
+	src := map[string]HotRepoSource{"bo/two": {ExternalID: "bo/two", History: []item.Point{
+		{D: "2026-10-11", V: 100}, {D: "2026-10-12", V: 130}, {D: "2026-10-14", V: 150},
+	}}}
+	src["bo/two"] = func(s HotRepoSource) HotRepoSource { s.Labels.TaglineZh = "工具"; return s }(src["bo/two"])
+	FillHotRepos(rising, src, "2026-10-14")
+	if rising[0].HotRepo.TaglineZh != "工具" || len(rising[0].Spark) != SparkDays || rising[1].Spark != nil {
+		t.Fatalf("filled = %+v / %+v", rising[0], rising[1])
+	}
+}
+
+func TestSpark(t *testing.T) {
+	h := []item.Point{{D: "2026-10-10", V: 100}, {D: "2026-10-11", V: 130}, {D: "2026-10-12", V: 120},
+		{D: "2026-10-14", V: 150}, {D: "2026-10-15", V: 160}}
+	got := Spark(h, "2026-10-15", 5)
+	// 11: +30; 12: a drop is 0; 13: no point; 14: no point the day before; 15: +10.
+	if want := []int{30, 0, 0, 0, 10}; !reflect.DeepEqual(got, want) {
+		t.Fatalf("spark = %v; want %v", got, want)
+	}
+	if got := Spark(nil, "bad", 3); !reflect.DeepEqual(got, []int{0, 0, 0}) {
+		t.Fatalf("spark of a bad end = %v", got)
+	}
+}
