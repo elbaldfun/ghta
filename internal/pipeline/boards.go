@@ -84,17 +84,25 @@ func (j *Boards) Run(ctx context.Context) (worker.Report, error) {
 		return j.st.PutBoardHead(ctx, key, day, ids, now)
 	}
 
-	for _, g := range boards.Groups(boards.Tops(j.tree)) {
+	groups := boards.Groups(boards.Tops(j.tree))
+	devBoards := map[string][]boards.Developer{}
+	for _, g := range groups {
 		rising, merit := corpus.Developers(g, profiles)
-		for board, rows := range map[string][]boards.Developer{boards.DevRising: rising, boards.DevMerit: merit} {
-			key := boards.DevelopersKey(board, g.Key)
-			if err := put(key, rows); err != nil {
-				return rep, err
-			}
-			if err := head(key, len(rows), func(i int) string { return rows[i].Login }); err != nil {
-				return rep, err
-			}
+		devBoards[boards.DevelopersKey(boards.DevRising, g.Key)] = rising
+		devBoards[boards.DevelopersKey(boards.DevMerit, g.Key)] = merit
+	}
+	if err := j.fillHotRepos(ctx, devBoards, day); err != nil {
+		return rep, err
+	}
+	for key, rows := range devBoards {
+		if err := put(key, rows); err != nil {
+			return rep, err
 		}
+		if err := head(key, len(rows), func(i int) string { return rows[i].Login }); err != nil {
+			return rep, err
+		}
+	}
+	for _, g := range groups {
 		hot, popular := corpus.Topics(g)
 		for sort, rows := range map[string][]boards.Topic{boards.TopicHot: hot, boards.TopicPopular: popular} {
 			if err := put(boards.TopicsKey(sort, g.Key), rows); err != nil {
@@ -172,6 +180,50 @@ func (j *Boards) Run(ctx context.Context) (worker.Report, error) {
 	rep.Note("appsRemoved", int(removed))
 	return rep, nil
 }
+
+// fillHotRepos reads back the developer rows' showpiece repos, only those,
+// for their taglines and spark: the corpus does not carry history. The spark
+// ends on the latest day any of them has a point for, at most today, so a
+// run before the day's fetch still shows thirty whole days.
+func (j *Boards) fillHotRepos(ctx context.Context, devBoards map[string][]boards.Developer, day string) error {
+	all := make([][]boards.Developer, 0, len(devBoards))
+	for _, rows := range devBoards {
+		all = append(all, rows)
+	}
+	ids := boards.HotRepoIDs(all...)
+	src := make(map[string]boards.HotRepoSource, len(ids))
+	end := ""
+	for start := 0; start < len(ids); start += hotRepoBatch {
+		batch := ids[start:min(start+hotRepoBatch, len(ids))]
+		cur, err := j.st.Items().Find(ctx, bson.M{"source": item.SourceGitHub, "externalId": bson.M{"$in": batch}},
+			options.Find().SetProjection(boards.HotRepoProjection()))
+		if err != nil {
+			return fmt.Errorf("read hot repos: %w", err)
+		}
+		var rows []boards.HotRepoSource
+		if err := cur.All(ctx, &rows); err != nil {
+			return fmt.Errorf("read hot repos: %w", err)
+		}
+		for _, r := range rows {
+			src[r.ExternalID] = r
+			for _, p := range r.History {
+				if p.D > end && p.D <= day {
+					end = p.D
+				}
+			}
+		}
+	}
+	if end == "" {
+		end = day
+	}
+	for _, rows := range devBoards {
+		boards.FillHotRepos(rows, src, end)
+	}
+	return nil
+}
+
+// hotRepoBatch bounds the ids of one $in read.
+const hotRepoBatch = 1000
 
 // profiles loads the developer profiles the developer boards join on.
 func (j *Boards) profiles(ctx context.Context) (map[string]boards.Profile, error) {

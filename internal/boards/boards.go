@@ -66,6 +66,14 @@ func (r *Row) d1() float64 {
 	return *r.Growth.D1
 }
 
+// d7 is the week's gain, zero for an item too young for the window.
+func (r *Row) d7() float64 {
+	if r.Growth.D7 == nil {
+		return 0
+	}
+	return *r.Growth.D7
+}
+
 // Corpus is the live GitHub items. HuggingFace models have their own list and
 // no owner, topics or domain tree, so no board here counts them.
 type Corpus struct {
