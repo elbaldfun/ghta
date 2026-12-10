@@ -1,6 +1,6 @@
 import type { MetadataRoute } from 'next';
 import { routing } from '@/i18n/routing';
-import { getCategoryTree, getFacets, searchRepos } from '@/lib/data';
+import { getCategoryTree, getDevelopers, getFacets, searchRepos } from '@/lib/data';
 import { listPosts } from '@/lib/blog';
 import { FILTER_LANGS } from '@/lib/rank-data';
 import { boardPath } from '@/lib/board-url';
@@ -57,6 +57,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       entries.push(...everyLocale(`/repo/${repo.owner}/${repo.name}`, { changeFrequency: 'weekly' }));
     }
   }
+
+  // Developer pages: the top of both default boards (best-effort).
+  const devs = new Set<string>();
+  for (const board of ['rising', 'merit'] as const) {
+    for (const d of (await getDevelopers(board, 'ai', 50, 1)).items) devs.add(d.login);
+  }
+  for (const login of devs) entries.push(...everyLocale(`/developers/${login}`, { changeFrequency: 'weekly' }));
 
   // App Store: every chart page (5 storefronts × 3 charts × overall + 25
   // genres), each storefront's new-apps view, and the apps on the overall

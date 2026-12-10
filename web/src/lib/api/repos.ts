@@ -402,6 +402,28 @@ export async function getOwnerRepos(repo: RepoSummary, limit = 6): Promise<RepoS
     .slice(0, limit);
 }
 
+/** A login's tracked repos, most starred first, with taglines (the API caps limit at 50). */
+export async function getReposByOwner(
+  login: string,
+  limit = 50,
+): Promise<{
+  items: (RepoSummary & { taglineZh?: string; taglineEn?: string; monthlyIncrease: number | null })[];
+  total: number;
+  /** The request failed (not merely empty). */
+  failed?: boolean;
+}> {
+  const params = new URLSearchParams({ owner: login, sort: 'stars', limit: String(limit) });
+  const res = await apiGet<{ data: (Card & { taglineZh?: string; taglineEn?: string })[]; total?: number }>(`/repos?${params}`, 3600);
+  if (res.error !== null || !res.data) return { items: [], total: 0, failed: true };
+  const items = (res.data.data ?? []).map((c) => ({
+    ...mapCard(c),
+    taglineZh: c.taglineZh,
+    taglineEn: c.taglineEn,
+    monthlyIncrease: c.growth?.d30 ?? null,
+  }));
+  return { items, total: res.data.total ?? items.length };
+}
+
 /** Projects in the repo's first domain gaining the most stars this week. */
 export async function getDomainPeers(repo: RepoSummary, limit = 6): Promise<RepoSummary[]> {
   const domain = repo.categoryPath[0];

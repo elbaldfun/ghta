@@ -18,6 +18,52 @@ export interface RankedDeveloper {
   topRepoStars: number;
   growth: number; // recent star gain (rising board)
   score: number;
+  /** Stars gained over 7 days / today across owned repos (developers v2). */
+  growth7?: number;
+  growthToday?: number;
+  /** The repo gaining most this week, with its 30-day daily series (v2). */
+  hotRepo?: DeveloperRepo;
+}
+
+/** A developer's representative repo as the developer boards send it. */
+export interface DeveloperRepo {
+  fullName: string;
+  taglineZh?: string;
+  taglineEn?: string;
+  description?: string;
+  type?: string;
+  domain?: string[];
+  stars: number;
+  growth?: { d1?: number | null; d7?: number | null; d30?: number | null };
+  /** Daily new stars, oldest first, the last entry today. */
+  spark?: number[];
+}
+
+export interface DeveloperActivity {
+  at: string;
+  kind: 'release' | 'repo' | 'push' | string;
+  repo?: string;
+  text?: string;
+}
+
+/** One developer's page (GET /v1/developers/{login}, developers v2). */
+export interface DeveloperProfile extends Partial<RankedDeveloper> {
+  login: string;
+  blog?: string;
+  location?: string;
+  ranks?: Partial<Record<DeveloperBoard, { rank: number; domain?: string } | null>>;
+  activity?: DeveloperActivity[];
+}
+
+/** A developer's page data; null when the endpoint is missing or errors. */
+export async function getDeveloper(login: string): Promise<DeveloperProfile | null> {
+  const res = await apiGet<DeveloperProfile | { data: DeveloperProfile }>(
+    `/developers/${encodeURIComponent(login)}`,
+    3600,
+  );
+  if (res.error !== null || !res.data) return null;
+  const d = 'data' in res.data && res.data.data ? res.data.data : (res.data as DeveloperProfile);
+  return d.login ? d : null;
 }
 
 export type DeveloperBoard = 'rising' | 'merit';
