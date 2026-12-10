@@ -27,6 +27,14 @@
 #     加 media/streaming，共 15 个货架，apps 分支到 16 个大类 54 个货架
 #   · 每个货架对应哪些 App Store genre，待建的 store-genres.yaml 来定（建好后与本树一起校验）
 #   · 已有条目不重判：migrate 只把版本盖到 4；GitHub 上该搬过来的应用（记账、地图、健身类）按条目修正或重判
+#
+# 2026-12-10 只改显示名（榜单页分类导航改版，负责人定"照第二版做"），不动路径、不升版本：
+#   · 一级：lang 编程语言与库、infra 运维与基础设施、client 移动与桌面开发、systems 操作系统与嵌入式、
+#     data 数据库与数据处理、apps 开源应用；货架大类：selfhosted 自托管服务、network 网络与下载、
+#     media 影音播放、security 密码与隐私
+#   · 叶子名一个没动：判别提示词只列叶子和货架（judge/prompt.go），条目标签存的是路径，
+#     所以不写 migrations.yaml、version 不加一——加一会让 migrate 白跑一轮全库
+#   · 8 种语言的显示名和一句说明在 web/src/messages/*.json 的 rank.domain_* / rank.shelfM_*
 
 version: 4
 
@@ -78,8 +86,8 @@ nodes:
       - { path: devtools/api-tools, name: API 工具, nameEn: API Tools, est: 500, from: [devtools/cli, web/backend], desc: API 客户端、调试、文档生成与 mock 服务 }
       - { path: devtools/package-manager, name: 包管理与依赖, nameEn: Package Managers, est: 550, from: [devtools/package-manager], desc: 包管理器、版本与依赖管理 }
   - path: infra
-    name: 基础设施
-    nameEn: Infrastructure
+    name: 运维与基础设施
+    nameEn: DevOps & Infrastructure
     desc: 部署、运维与云原生
     children:
       - { path: infra/containers, name: 容器与编排, nameEn: Containers & Orchestration, est: 1700, from: [infra/containers], desc: 容器运行时、Kubernetes、编排与 PaaS }
@@ -87,16 +95,16 @@ nodes:
       - { path: infra/monitoring, name: 监控与可观测, nameEn: Observability, est: 1000, from: [infra/monitoring], desc: 指标、日志、追踪、告警 }
       - { path: infra/networking, name: 网络与代理, nameEn: Networking & Proxies, est: 2400, from: [infra/networking], desc: 反向代理、Web 服务器、负载均衡、隧道、VPN 协议实现 }
   - path: data
-    name: 数据系统
-    nameEn: Data Systems
+    name: 数据库与数据处理
+    nameEn: Databases & Data Processing
     desc: 数据的存储、处理与传输
     children:
       - { path: data/database, name: 数据库, nameEn: Databases, est: 1800, from: [data/database], desc: 关系型、NoSQL、时序、图、缓存与嵌入式存储 }
       - { path: data/pipeline, name: 数据管道, nameEn: Data Pipelines, est: 800, from: [data/pipeline], desc: ETL、流处理、消息队列与编排 }
       - { path: data/analytics, name: 分析与检索, nameEn: Analytics & Search, est: 1100, from: [data/analytics, data/search], desc: OLAP、实时分析、全文与向量检索 }
   - path: lang
-    name: 语言与通用库
-    nameEn: Languages & Libraries
+    name: 编程语言与库
+    nameEn: Programming Languages & Libraries
     desc: 语言实现与无特定领域的基础库
     children:
       - { path: lang/implementations, name: 语言实现, nameEn: Language Implementations, est: 1000, from: [lang/implementations], desc: 编译器、解释器、运行时与语言本体 }
@@ -105,8 +113,8 @@ nodes:
       - { path: lang/concurrency-net, name: 并发与网络库, nameEn: Concurrency & Networking Libs, est: 800, from: [lang/utils], desc: 异步运行时、并发原语、HTTP 客户端、RPC 框架 }
       - { path: lang/utils, name: 语言工具库, nameEn: Language Utilities, est: 2400, from: [lang/utils], desc: 以上都不属于的某语言通用库；分类器必须先尝试其他叶子，这里是最后选择 }
   - path: client
-    name: 客户端开发
-    nameEn: Client Development
+    name: 移动与桌面开发
+    nameEn: Mobile & Desktop Development
     desc: 移动与桌面客户端的开发库与工具
     children:
       - { path: client/android, name: Android, nameEn: Android, est: 2600, from: [mobile/native], desc: Android 库、UI 组件、架构与工具 }
@@ -123,8 +131,8 @@ nodes:
       - { path: security/recon, name: 情报与侦察, nameEn: OSINT & Recon, est: 600, from: [security/pentest], desc: OSINT、资产发现、信息收集与 bug bounty 工具 }
       - { path: security/crypto-auth, name: 加密与认证, nameEn: Cryptography & Auth, est: 1200, from: [security/crypto-auth], desc: 加密库、身份认证、密钥与访问控制 }
   - path: systems
-    name: 系统软件
-    nameEn: Systems Software
+    name: 操作系统与嵌入式
+    nameEn: Operating Systems & Embedded
     desc: 操作系统与底层
     children:
       - { path: systems/os, name: 操作系统, nameEn: Operating Systems, est: 1450, from: [systems/os], desc: 内核、发行版、引导与系统组件 }
@@ -150,8 +158,8 @@ nodes:
   # 开发者工具类应用不再有自己的货架大类：它们落在 devtools/* 等领域叶子，
   # 商店里的"开发者应用"是一个视图（type ∈ {app, cli} ∧ 领域 ∈ devtools/*），不是分类。
   - path: apps
-    name: 应用
-    nameEn: Apps
+    name: 开源应用
+    nameEn: Open-Source Apps
     desc: 面向最终用户、可下载运行或自托管的软件；跨 GitHub、App Store、Chrome 商店共用
     children:
       - path: apps/productivity
@@ -181,8 +189,8 @@ nodes:
           - { path: apps/ai/generation, name: 图像视频生成, nameEn: Generation, est: 140, from: [ai/image-gen, ai/media-gen], desc: 用 AI 生成图片、视频、音乐的应用：Stable Diffusion WebUI、ComfyUI 类 }
           - { path: apps/ai/builder, name: AI 应用搭建, nameEn: AI Builders, est: 170, from: [ai/platform], desc: 不写代码搭建 AI 应用与工作流的平台：Dify、Flowise、Langflow 类；代码框架不算 }
       - path: apps/selfhosted
-        name: 自托管
-        nameEn: Self-Hosted
+        name: 自托管服务
+        nameEn: Self-hosted Services
         children:
           - { path: apps/selfhosted/cloud, name: 网盘与相册, nameEn: Cloud & Photos, est: 420, from: [selfhosted/cloud, selfhosted/photos], desc: 自托管的网盘、相册、文件同步与个人云；只限存储类，不是一切自托管服务 }
           - { path: apps/selfhosted/media-server, name: 媒体服务器, nameEn: Media Server, est: 115, from: [selfhosted/media-server], desc: 自托管的影音库与流媒体服务：Jellyfin、Navidrome 类，以及配套的资源管理 }
@@ -190,8 +198,8 @@ nodes:
           - { path: apps/selfhosted/tunnel, name: 内网穿透, nameEn: Tunnels, est: 120, from: [selfhosted/tunnel], desc: 内网穿透、反向隧道与异地组网：frp、Tailscale 类 }
           - { path: apps/selfhosted/automation, name: 自动化与智能家居, nameEn: Automation & Smart Home, est: 535, from: [selfhosted/automation, games/smart-home], desc: 智能家居与个人自动化：Home Assistant、n8n 类可视化工作流；CI/CD 与基础设施自动化归 infra/automation }
       - path: apps/network
-        name: 网络
-        nameEn: Network
+        name: 网络与下载
+        nameEn: Network & Downloads
         children:
           - { path: apps/network/browser, name: 浏览器, nameEn: Browsers, est: 320, from: [network/browser], desc: 网页浏览器及其分支版本 }
           - { path: apps/network/download, name: 下载, nameEn: Download, est: 450, from: [network/download], desc: 下载工具：视频与音频下载、BT、网盘下载、批量抓取 }
@@ -199,8 +207,8 @@ nodes:
           - { path: apps/network/remote, name: 远程桌面, nameEn: Remote Desktop, est: 195, from: [network/remote], desc: 远程桌面与远程控制 }
           - { path: apps/network/browser-ext, name: 浏览器扩展, nameEn: Browser Extensions, est: 630, from: [apps/browser-ext], desc: 浏览器扩展与用户脚本 }
       - path: apps/media
-        name: 影音
-        nameEn: Media
+        name: 影音播放
+        nameEn: Media Players
         children:
           - { path: apps/media/player, name: 播放器, nameEn: Players, est: 340, from: [media/player], desc: 本地视频与音频播放器 }
           - { path: apps/media/music, name: 音乐, nameEn: Music, est: 250, from: [media/music], desc: 音乐播放与流媒体客户端、歌词与音乐库管理 }
@@ -223,8 +231,8 @@ nodes:
           - { path: apps/system/phone, name: 手机工具, nameEn: Phone Tools, est: 310, from: [system/phone], desc: 手机上用的系统工具，以及在电脑上管理、投屏、刷写手机的工具；与手机无关的不要放这里 }
           - { path: apps/system/backup, name: 备份, nameEn: Backup, est: 105, from: [system/backup], desc: 备份与恢复、磁盘镜像、数据同步备份 }
       - path: apps/security
-        name: 安全与隐私
-        nameEn: Security & Privacy
+        name: 密码与隐私
+        nameEn: Passwords & Privacy
         children:
           - { path: apps/security/passwords, name: 密码管理, nameEn: Passwords, est: 110, from: [security/passwords], desc: 密码管理器与两步验证工具 }
           - { path: apps/security/privacy, name: 隐私与去广告, nameEn: Privacy & Ad Blocking, est: 350, from: [security/privacy, security/adblock], desc: 广告拦截、DNS 过滤、隐私保护与加密工具 }

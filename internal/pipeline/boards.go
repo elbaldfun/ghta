@@ -151,6 +151,9 @@ func (j *Boards) Run(ctx context.Context) (worker.Report, error) {
 	if err := put(boards.ShelfFacetsKey, boards.ShelfFacets(apps, boards.Shelves(j.tree))); err != nil {
 		return rep, err
 	}
+	if err := put(boards.OverviewKey, corpus.Overview(j.tree, apps)); err != nil {
+		return rep, err
+	}
 	if err := put(boards.AltTargetsKey, boards.AltTargets(apps)); err != nil {
 		return rep, err
 	}

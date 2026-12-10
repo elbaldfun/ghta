@@ -24,6 +24,7 @@ func (a *API) registerBoards(r gin.IRouter) {
 	r.GET("/categories", a.categories)
 	r.GET("/facets/type", a.typeFacets)
 	r.GET("/facets/shelf", a.shelfFacets)
+	r.GET("/overview", a.overview)
 	r.GET("/stats/languages", a.languages)
 	r.GET("/stats/staleness", a.staleness)
 	r.GET("/models", a.models)
@@ -177,6 +178,10 @@ func (a *API) typeFacets(c *gin.Context) { whole[[]boards.Facet](a, c, boards.Ty
 // GET /v1/facets/shelf — listed apps per shelf, every shelf of the tree and
 // the developer shelves, empty ones included.
 func (a *API) shelfFacets(c *gin.Context) { whole[[]boards.ShelfCount](a, c, boards.ShelfFacetsKey) }
+
+// GET /v1/overview — the category overview: every top-level domain and shelf
+// group with its count and the week's three fastest risers.
+func (a *API) overview(c *gin.Context) { whole[boards.Overview](a, c, boards.OverviewKey) }
 
 // GET /v1/stats/languages?limit=20
 func (a *API) languages(c *gin.Context) {

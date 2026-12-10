@@ -49,7 +49,7 @@ type RowGitHub struct {
 func Projection() bson.M {
 	return bson.M{
 		"source": 1, "externalId": 1, "name": 1, "description": 1, "language": 1, "topics": 1,
-		"metrics.stars": 1, "metrics.forks": 1, "metrics.openIssues": 1, "growth.d1": 1, "growth.d30": 1,
+		"metrics.stars": 1, "metrics.forks": 1, "metrics.openIssues": 1, "growth.d1": 1, "growth.d7": 1, "growth.d30": 1,
 		"labels.domain": 1, "labels.type": 1, "gh.owner": 1, "gh.pushedAt": 1, "gh.latestRelease.publishedAt": 1,
 		"ranks.domain": 1, "ranks.prev.domain": 1, "stale": 1,
 	}
