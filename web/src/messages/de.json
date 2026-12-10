@@ -850,5 +850,30 @@
     "newCount": "{n} Apps in den heutigen Charts sind in den letzten {days} Tagen erschienen",
     "newOnCharts": "in {n} Charts",
     "newReleased": "Erschienen am {day}"
+  },
+  "catnav": {
+    "label": "Kategorien",
+    "moreAll": "Alle {n}",
+    "moreSub": "{n} weitere",
+    "filters": "Filter",
+    "browse": "Kategorien ansehen",
+    "close": "Schließen",
+    "sort": "Sortierung",
+    "fastest": "Diese Woche am schnellsten",
+    "any": "Alle",
+    "lang": "Sprache",
+    "type": "Form",
+    "license": "Lizenz",
+    "os": "System",
+    "overviewTitle": "Alle {n} Kategorien",
+    "overviewHint": "Nach Projektzahl · die 3 stärksten Aufsteiger der letzten 7 Tage · Esc schließt",
+    "hideLists": "Listen & Tutorials ausblenden",
+    "listsHidden": "Listen & Tutorials ausgeblendet",
+    "appsLinkDesc": "Software zum direkten Installieren, auf eigener Seite",
+    "appsLinkGo": "Zu den Open-Source-Apps →",
+    "shelvesTitle": "Alle {n} Regale",
+    "shelvesHint": "Nach App-Zahl · Esc schließt",
+    "moreGenres": "{n} weitere",
+    "iosPick": "Land und Chart"
   }
 }

@@ -850,5 +850,30 @@
     "newCount": "{n} apps on today's charts were first released in the last {days} days",
     "newOnCharts": "on {n} charts",
     "newReleased": "Released {day}"
+  },
+  "catnav": {
+    "label": "Categories",
+    "moreAll": "All {n}",
+    "moreSub": "{n} more",
+    "filters": "Filters",
+    "browse": "Browse categories",
+    "close": "Close",
+    "sort": "Sort",
+    "fastest": "Fastest this week",
+    "any": "Any",
+    "lang": "Language",
+    "type": "Form",
+    "license": "License",
+    "os": "OS",
+    "overviewTitle": "All {n} categories",
+    "overviewHint": "By project count · top 3 risers of the last 7 days · Esc to close",
+    "hideLists": "Hide lists & tutorials",
+    "listsHidden": "lists & tutorials hidden",
+    "appsLinkDesc": "Software you can install and use, on its own page",
+    "appsLinkGo": "Go to open-source apps →",
+    "shelvesTitle": "All {n} shelves",
+    "shelvesHint": "By app count · Esc to close",
+    "moreGenres": "{n} more",
+    "iosPick": "Country and chart"
   }
 }

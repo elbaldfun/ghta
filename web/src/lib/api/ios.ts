@@ -20,6 +20,19 @@ export const IOS_GENRES = [
 ] as const;
 export type IOSGenre = (typeof IOS_GENRES)[number];
 
+/**
+ * The order of the genre chips: fixed, games first, the rest by how often
+ * they appeared on the US free, paid and grossing charts (2026-12-10). Not
+ * recomputed per day so the row does not shuffle; to be replaced by the
+ * 30-day order the ranking line computes.
+ */
+export const IOS_GENRE_ORDER: readonly IOSGenre[] = [
+  'games', 'entertainment', 'productivity', 'photo-video', 'shopping', 'music', 'social-networking',
+  'utilities', 'lifestyle', 'finance', 'food-drink', 'health-fitness', 'business', 'travel',
+  'navigation', 'education', 'sports', 'news', 'medical', 'graphics-design', 'weather', 'books',
+  'reference', 'developer-tools', 'magazines-newspapers',
+];
+
 export const isCountry = (s: string): s is IOSCountry => (IOS_COUNTRIES as readonly string[]).includes(s);
 export const isChart = (s: string): s is IOSChart => (IOS_CHARTS as readonly string[]).includes(s);
 export const isGenre = (s: string): s is IOSGenre => (IOS_GENRES as readonly string[]).includes(s);

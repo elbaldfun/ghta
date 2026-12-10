@@ -850,5 +850,30 @@
     "newCount": "今日ランクインしているアプリのうち {n} 件が過去 {days} 日以内のリリースです",
     "newOnCharts": "{n} 個のランキングに掲載",
     "newReleased": "{day} リリース"
+  },
+  "catnav": {
+    "label": "カテゴリ",
+    "moreAll": "全{n}カテゴリ",
+    "moreSub": "他 {n}",
+    "filters": "絞り込み",
+    "browse": "カテゴリから探す",
+    "close": "閉じる",
+    "sort": "並び順",
+    "fastest": "今週の急上昇",
+    "any": "指定なし",
+    "lang": "言語",
+    "type": "形態",
+    "license": "ライセンス",
+    "os": "OS",
+    "overviewTitle": "全{n}カテゴリ",
+    "overviewHint": "プロジェクト数順 · 直近7日で伸びた上位3件 · Escで閉じる",
+    "hideLists": "リスト・チュートリアルを隠す",
+    "listsHidden": "リスト・チュートリアル非表示",
+    "appsLinkDesc": "そのままインストールして使えるソフトウェア（専用ページ）",
+    "appsLinkGo": "OSSアプリへ →",
+    "shelvesTitle": "全{n}棚",
+    "shelvesHint": "アプリ数順 · Escで閉じる",
+    "moreGenres": "他 {n}",
+    "iosPick": "国とチャート"
   }
 }

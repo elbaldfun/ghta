@@ -17,7 +17,8 @@ import {
 import { FILTER_LANGS, FILTER_LICENSES, SORT_OPTIONS, type SortOption } from '@/lib/rank-data';
 import { boardHref, type BoardFilters } from '@/lib/board-url';
 import { dailySeries } from '@/lib/front-page';
-import { DailyBars, Delta, Dropdown, Segmented, fmtTotal, srButton } from '@/components/ui';
+import { DailyBars, Delta, fmtInt, fmtTotal, srButton } from '@/components/ui';
+import { CategoryNav, type NavChip, type NavGroup } from '@/components/catnav/CategoryNav';
 import { ErrorState } from './ErrorState';
 import { Pagination } from './Pagination';
 import { PageShell } from './PageShell';
@@ -27,6 +28,11 @@ import { PickBlock, RankingRule } from './Verdict';
 const PER_PAGE = 24;
 // The sorts the segmented control offers. Forks stays reachable by URL.
 const SEGMENT_SORTS = ['stars', 'daily', 'weekly', 'updated'] as const;
+// Forms that crowd the top of a star ranking without being software; hidden
+// unless the reader turns the switch off (?lists=1). Skill packs stay.
+const LIST_TYPES = ['awesome', 'tutorial', 'interview'];
+// The domain that has its own page (/apps); a link at the end of the row.
+const APPS_DOMAIN = 'apps';
 
 type T = Awaited<ReturnType<typeof getTranslations>>;
 
@@ -50,6 +56,7 @@ function daysAgo(iso: string, now: number): number | null {
 export async function GithubList({ locale, filters: f }: { locale: string; filters: BoardFilters }) {
   const t = await getTranslations('rank');
   const b = await getTranslations('board');
+  const cn = await getTranslations('catnav');
   const now = Date.now();
 
   // Searches default to relevance; browsing has none, so it falls back to stars.
@@ -62,10 +69,23 @@ export async function GithubList({ locale, filters: f }: { locale: string; filte
   const page = f.page ?? 1;
 
   const domainView = !!f.category && sort === 'stars' && page === 1 && !f.q && !f.type && !f.lang && !f.license;
+  // A form picked by hand wins over the switch.
+  const listsSwitch = !(f.type && LIST_TYPES.includes(f.type));
+  const hideLists = listsSwitch && !f.lists;
   const [tree, facets, res, heat, picked] = await Promise.all([
     getCategoryTree(),
     getFacets(),
-    searchRepos({ category: f.category, type: f.type, q: f.q, language: f.lang, license: f.license, sort, page, perPage: PER_PAGE }),
+    searchRepos({
+      category: f.category,
+      type: f.type,
+      excludeType: hideLists ? LIST_TYPES : undefined,
+      q: f.q,
+      language: f.lang,
+      license: f.license,
+      sort,
+      page,
+      perPage: PER_PAGE,
+    }),
     f.category ? getHeatmap() : Promise.resolve([]),
     domainView && f.category ? getDomainVerdict(f.category) : Promise.resolve(null),
   ]);
@@ -92,8 +112,8 @@ export async function GithubList({ locale, filters: f }: { locale: string; filte
   const moveScope =
     sort === 'stars' && !f.q ? (isLeaf && domainName ? domainName : (f.lang ?? t('rankOverall'))) : undefined;
   const filtered = Boolean(f.lang || f.type || f.license || f.q);
-  // "Clear" keeps the domain: it is where the reader is, not a filter.
-  const clearHref = boardHref({ category: f.category });
+  // "Clear" keeps the domain and the switch: they are where the reader is, not filters.
+  const clearHref = boardHref({ category: f.category, lists: f.lists });
 
   // A repo's domain leaf, for the meta line ("TypeScript · 逆向与分析").
   const leafLabel = (r: RepoSummary): string | null => {
@@ -106,86 +126,53 @@ export async function GithubList({ locale, filters: f }: { locale: string; filte
       .filter(Boolean)
       .join(' · ');
 
-  const all = b('all');
-  const groups: CategoryNode[] = tree;
-  const dropdowns = [
-    {
-      key: 'category',
-      label: b('filterCategory', { value: group ? categoryLabel(group, locale) : all }),
-      active: !!group,
-      items: [
-        { key: 'all', label: all, href: boardHref({ ...f, category: undefined, page: undefined }), active: !group },
-        ...groups.map((g) => ({
-          key: g.path,
-          label: categoryLabel(g, locale),
-          href: boardHref({ ...f, category: g.path, page: undefined }),
-          active: g.path === groupPath,
-        })),
-      ],
-    },
-    ...(group?.children?.length
-      ? [
-          {
-            key: 'leaf',
-            label: isLeaf && node ? categoryLabel(node, locale) : b('allLeaves'),
-            active: isLeaf,
-            items: [
-              { key: 'all', label: b('allLeaves'), href: boardHref({ ...f, category: group.path, page: undefined }), active: !isLeaf },
-              ...group.children.map((c) => ({
-                key: c.path,
-                label: categoryLabel(c, locale),
-                href: boardHref({ ...f, category: c.path, page: undefined }),
-                active: c.path === f.category,
-              })),
-            ],
-          },
-        ]
-      : []),
+  const any = cn('any');
+  const to = (over: Partial<BoardFilters>) => boardHref({ ...f, ...over, page: undefined });
+  const byCount = (a: CategoryNode, z: CategoryNode) => z.count - a.count;
+  const domains = tree.filter((g) => g.path !== APPS_DOMAIN && g.count > 0).sort(byCount);
+  const appsNode = tree.find((g) => g.path === APPS_DOMAIN);
+  const chip = (g: CategoryNode): NavChip => ({
+    key: g.path,
+    label: categoryLabel(g, locale),
+    href: to({ category: g.path }),
+    count: g.count,
+    active: g.path === f.category || (g.path === groupPath && !isLeaf),
+  });
+  const domainChips = domains.map((g) => ({ ...chip(g), active: g.path === groupPath }));
+  const subs = (group?.children ?? []).filter((c) => c.count > 0 || c.path === f.category).sort(byCount);
+  const appsLabel = t('navApps');
+  const appsChip: NavChip | undefined = appsNode && { key: APPS_DOMAIN, label: appsLabel, href: '/apps', count: appsNode.count };
+
+  const groups: NavGroup[] = [
     {
       key: 'lang',
-      label: f.lang ? b('filterLang', { value: f.lang }) : b('filterLangAll'),
-      active: Boolean(f.lang),
+      label: cn('lang'),
       items: [
-        { key: 'all', label: all, href: boardHref({ ...f, lang: undefined, page: undefined }), active: !f.lang },
-        ...FILTER_LANGS.map((l) => ({
-          key: l,
-          label: l,
-          href: boardHref({ ...f, lang: l, page: undefined }),
-          active: f.lang === l,
-        })),
+        { key: 'all', label: any, href: to({ lang: undefined }), active: !f.lang },
+        ...FILTER_LANGS.map((l) => ({ key: l, label: l, href: to({ lang: l }), active: f.lang === l })),
       ],
     },
     {
       key: 'type',
-      label: f.type ? b('filterType', { value: facetLabel(t, facets, f.type) }) : b('filterTypeAll'),
-      active: Boolean(f.type),
+      label: cn('type'),
       items: [
-        { key: 'all', label: all, href: boardHref({ ...f, type: undefined, page: undefined }), active: !f.type },
+        { key: 'all', label: any, href: to({ type: undefined }), active: !f.type },
         ...facets
           .filter((x) => x.count > 0)
-          .map((x) => ({
-            key: x.key,
-            label: facetLabel(t, facets, x.key),
-            href: boardHref({ ...f, type: x.key, page: undefined }),
-            active: f.type === x.key,
-          })),
+          .map((x) => ({ key: x.key, label: facetLabel(t, facets, x.key), href: to({ type: x.key }), active: f.type === x.key })),
       ],
     },
     {
       key: 'license',
-      label: f.license ? b('filterLicense', { value: f.license.toUpperCase() }) : b('filterLicenseAll'),
-      active: Boolean(f.license),
+      label: cn('license'),
       items: [
-        { key: 'all', label: all, href: boardHref({ ...f, license: undefined, page: undefined }), active: !f.license },
-        ...FILTER_LICENSES.map((l) => ({
-          key: l,
-          label: l.toUpperCase(),
-          href: boardHref({ ...f, license: l, page: undefined }),
-          active: f.license === l,
-        })),
+        { key: 'all', label: any, href: to({ license: undefined }), active: !f.license },
+        ...FILTER_LICENSES.map((l) => ({ key: l, label: l.toUpperCase(), href: to({ license: l }), active: f.license === l })),
       ],
     },
   ];
+  // How many the switch hides, site-wide; only meaningful on the unfiltered board.
+  const listCount = facets.filter((x) => LIST_TYPES.includes(x.key)).reduce((n, x) => n + x.count, 0);
 
   const sortLabel: Record<string, string> = {
     relevance: b('sortRelevance'),
@@ -211,7 +198,7 @@ export async function GithubList({ locale, filters: f }: { locale: string; filte
 
   return (
     <PageShell className="pb-12">
-      <section className="flex flex-col gap-2 pb-4 pt-6 md:pb-6 md:pt-10">
+      <section className="flex flex-col gap-2 pb-4 pt-6 md:pb-5 md:pt-7">
         {node ? (
           <nav aria-label={b('crumbLabel')} className="flex min-w-0 flex-wrap items-center gap-x-1.5 text-sr-caption text-ink-3">
             <Link href="/github" className="hover:text-ink hover:underline">
@@ -250,44 +237,73 @@ export async function GithubList({ locale, filters: f }: { locale: string; filte
             {b('updated')}
           </span>
         </div>
-        {node && res.data && (
-          <div className="mt-1 flex flex-col gap-4 md:flex-row md:items-end md:justify-between md:gap-10">
-            <p className="max-w-[720px] text-sr-body text-ink-2">{b('domainIntro')}</p>
-            {heatCell && (
-              <dl className="flex shrink-0 gap-8">
-                <div className="flex flex-col gap-0.5">
-                  <dt className="text-sr-caption text-ink-3">{b('statRepos')}</dt>
-                  <dd className="text-[22px] font-semibold tabular-nums">{formatTotal(heatCell.repos)}</dd>
-                </div>
-                <div className="flex flex-col gap-0.5">
-                  <dt className="text-sr-caption text-ink-3">{b('statToday')}</dt>
-                  <dd className="text-[22px] font-semibold tabular-nums">
-                    <Delta value={heatCell.growth} hot={false} />
-                  </dd>
-                </div>
-              </dl>
-            )}
-          </div>
+        {/* One line under the heading (design v2): the domain's size and today's growth. */}
+        {node && res.data && heatCell && (
+          <p className="text-sr-small text-ink-3">
+            {b('count', { n: formatTotal(heatCell.repos) })} · {b('statToday')}{' '}
+            <Delta value={heatCell.growth} hot={false} />
+          </p>
         )}
       </section>
 
-      <div className="flex flex-col gap-3 border-y border-rule py-3 md:flex-row md:items-center md:gap-2">
-        <div role="toolbar" aria-label={b('filtersLabel')} className="flex flex-wrap items-center gap-2">
-          {dropdowns.map((d) => (
-            <Dropdown key={d.key} label={d.label} active={d.active} items={d.items} />
-          ))}
-          {filtered && (
-            <Link href={clearHref} className="px-1 text-sr-small text-ink-2 underline underline-offset-4 hover:text-ink">
+      <CategoryNav
+        text={{
+          label: cn('label'),
+          moreAll: cn('moreAll', { n: '{n}' }),
+          moreSub: cn('moreSub', { n: '{n}' }),
+          filters: cn('filters'),
+          browse: cn('browse'),
+          close: cn('close'),
+          sort: cn('sort'),
+          fastest: cn('fastest'),
+          filtersFolded: [cn('lang'), cn('type'), cn('license')].join(' · '),
+        }}
+        all={{ key: 'all', label: b('all'), href: to({ category: undefined }), active: !f.category }}
+        chips={domainChips}
+        link={appsChip}
+        sub={
+          group && subs.length > 1
+            ? {
+                label: categoryLabel(group, locale),
+                all: { key: group.path, label: b('all'), href: to({ category: group.path }), count: group.count, active: !isLeaf },
+                chips: subs.map((c) => ({ ...chip(c), active: c.path === f.category })),
+              }
+            : undefined
+        }
+        groups={groups}
+        toggle={
+          listsSwitch
+            ? {
+                label: cn('hideLists'),
+                count: !f.category && !f.lang && !f.license && !f.q && listCount > 0 ? listCount : undefined,
+                on: hideLists,
+                href: to({ lists: hideLists ? true : undefined }),
+              }
+            : undefined
+        }
+        sort={{ label: b('sortLabel'), items: sorts }}
+        aside={
+          filtered ? (
+            <Link href={clearHref} className="whitespace-nowrap text-[13px] text-ink-2 underline underline-offset-4 hover:text-ink">
               {b('clear')}
             </Link>
-          )}
-        </div>
-        <span className="hidden flex-1 md:block" />
-        {/* Its own scroll row on phones: the page itself never scrolls sideways. */}
-        <div className="-mx-4 overflow-x-auto px-4 md:mx-0 md:overflow-visible md:px-0">
-          <Segmented items={sorts} label={b('sortLabel')} />
-        </div>
-      </div>
+          ) : undefined
+        }
+        summary={[sortLabel[sort], hideLists ? cn('listsHidden') : null].filter(Boolean).join(' · ')}
+        overview={{
+          title: cn('overviewTitle', { n: domains.length }),
+          hint: cn('overviewHint'),
+          cards: domains.map((g) => ({ ...chip(g), active: g.path === groupPath })),
+          footer: appsChip && (
+            <Link href="/apps" className="flex flex-wrap items-baseline gap-x-2.5 text-[13px] text-ink-3 hover:text-ink">
+              <b className="font-semibold text-ink">{appsLabel}</b>
+              <span className="font-mono text-[12px]">{fmtInt(appsChip.count ?? 0)}</span>
+              <span>{cn('appsLinkDesc')}</span>
+              <span className="ml-auto font-semibold text-ink">{cn('appsLinkGo')}</span>
+            </Link>
+          ),
+        }}
+      />
 
       {domainView && items.length > 0 && (
         <div className="flex flex-col gap-3 pt-6">

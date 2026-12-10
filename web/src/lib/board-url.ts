@@ -20,6 +20,8 @@ export interface BoardFilters {
   sort?: string;
   q?: string;
   page?: number;
+  /** Show awesome lists, tutorials and interview prep (hidden by default; ?lists=1). */
+  lists?: boolean;
 }
 
 const LANG_SLUGS: Record<string, string> = { 'C++': 'cpp', 'C#': 'csharp', 'F#': 'fsharp' };
@@ -54,6 +56,7 @@ export function boardHref(f: BoardFilters): string {
     if (f.type) q.set('type', f.type);
   }
   if (f.license) q.set('license', f.license);
+  if (f.lists) q.set('lists', '1');
   if (f.sort) q.set('sort', f.sort);
   if (f.q) q.set('q', f.q);
   if (f.page && f.page > 1) q.set('page', String(f.page));
@@ -70,6 +73,7 @@ export interface BoardQuery {
   sort?: string;
   q?: string;
   page?: string;
+  lists?: string;
 }
 
 /** Path dimensions plus whatever the query adds; the path wins a conflict. */
@@ -82,5 +86,6 @@ export function boardFilters(path: Pick<BoardFilters, 'category' | 'lang' | 'typ
     sort: query.sort,
     q: query.q,
     page: Math.max(1, Number(query.page) || 1),
+    lists: query.lists === '1' || undefined,
   };
 }

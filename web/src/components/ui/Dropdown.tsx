@@ -22,12 +22,18 @@ export function Dropdown({
   active = false,
   items,
   align = 'left',
+  prefix,
 }: {
   label: string;
   /** A value is chosen (the button shows it). */
   active?: boolean;
   items: DropdownLink[];
   align?: 'left' | 'right';
+  /**
+   * Makes it a quiet text filter, "语言 任意 ▾": the dimension's name, then
+   * the value. For the secondary filters under a category row.
+   */
+  prefix?: string;
 }) {
   const [open, setOpen] = useState(false);
   // Opens to the left when a left-aligned menu would run off a narrow screen.
@@ -61,11 +67,21 @@ export function Dropdown({
         }}
         aria-expanded={open}
         aria-haspopup="true"
-        className={`flex h-11 max-w-[60vw] items-center gap-1.5 whitespace-nowrap rounded border px-3 text-sr-small transition-colors duration-150 md:h-9 md:max-w-none ${
-          active ? 'border-ink text-ink' : 'border-rule text-ink-2 hover:border-ink-3 hover:text-ink'
-        }`}
+        className={
+          prefix !== undefined
+            ? 'flex h-8 items-center gap-1 whitespace-nowrap px-0.5 text-[13px] text-ink-3 transition-colors duration-150 hover:text-ink'
+            : `flex h-11 max-w-[60vw] items-center gap-1.5 whitespace-nowrap rounded border px-3 text-sr-small transition-colors duration-150 md:h-9 md:max-w-none ${
+                active ? 'border-ink text-ink' : 'border-rule text-ink-2 hover:border-ink-3 hover:text-ink'
+              }`
+        }
       >
-        <span className="truncate">{label}</span>
+        {prefix !== undefined ? (
+          <span>
+            {prefix} <span className={`font-medium ${active ? 'text-ink' : 'text-ink-2'}`}>{label}</span>
+          </span>
+        ) : (
+          <span className="truncate">{label}</span>
+        )}
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
           <path d="m6 9 6 6 6-6" />
         </svg>

@@ -5,7 +5,8 @@ import { Link } from '@/i18n/navigation';
 import { getApps, getShelfCounts, type AppKind, type AppSort, type OS } from '@/lib/data';
 import { Pagination } from '@/components/rank/Pagination';
 import { PageShell } from '@/components/rank/PageShell';
-import { Dropdown, Segmented, fmtInt, srButton } from '@/components/ui';
+import { fmtInt, srButton } from '@/components/ui';
+import { CategoryNav, type NavChip } from '@/components/catnav/CategoryNav';
 import { AppTile, OS_NAME } from '@/components/apps/AppTile';
 import { alternatesFor } from '@/lib/seo';
 
@@ -46,6 +47,8 @@ const SHELF_SUBS: Record<string, string[]> = {
   dev: DEV_SHELVES,
 };
 const DEV = 'dev';
+// Shelves smaller than this stay out of the chip row; the overview lists them.
+const SMALL_SHELF = 30;
 /** Full shelf value for a (major, sub) pair: dev subs are already full paths. */
 function shelfValue(major: string, sub: string): string {
   return major === DEV ? sub : `${major}/${sub}`;
@@ -86,6 +89,7 @@ export default async function AppsPage({
   const t = await getTranslations('appsPage');
   const tr = await getTranslations('rank');
   const ti = await getTranslations('ios');
+  const cn = await getTranslations('catnav');
 
   const os = (OSES as string[]).includes(searchParams.os ?? '') ? (searchParams.os as OS) : '';
   // Form: GUI apps or command-line tools. Old links may also carry
@@ -109,6 +113,7 @@ export default async function AppsPage({
   };
   const subsOf = (major: string) => SHELF_SUBS[major].filter((sub) => shown(major, sub));
   const majors = SHELF_MAJORS.filter((m) => m === major || subsOf(m).length > 0);
+  const countOf = (m: string) => (counts ? SHELF_SUBS[m].reduce((n, sub) => n + (counts[shelfValue(m, sub)] ?? 0), 0) : undefined);
   const now = new Date();
 
   /** Link to this page with some filters changed; defaults are left out. */
@@ -135,9 +140,18 @@ export default async function AppsPage({
     .filter(Boolean)
     .join(' · ');
 
+  // Shelves by how many apps they hold; "dev" is a view of its own, last and dashed.
+  const shelfChips: NavChip[] = majors
+    .filter((m) => m !== DEV)
+    .map((m) => ({ key: m, label: majorLabel(m), href: href({ shelf: m, page: 1 }), count: countOf(m), active: major === m }))
+    .sort((a, z) => (z.count ?? 0) - (a.count ?? 0));
+  const devChip: NavChip | undefined = majors.includes(DEV)
+    ? { key: DEV, label: majorLabel(DEV), href: href({ shelf: DEV, page: 1 }), count: countOf(DEV), active: major === DEV }
+    : undefined;
+
   return (
-    <PageShell className="flex flex-col gap-6 pb-12 md:gap-8">
-      <section className="flex flex-col gap-2 pt-6 md:pt-10">
+    <PageShell className="flex flex-col gap-5 pb-12 md:gap-6">
+      <section className="flex flex-col gap-2 pt-6 md:pt-7">
         <p className="text-sr-caption text-ink-3">{t('kicker')}</p>
         <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
           <h1 className="font-news text-[36px] font-medium leading-[1.05] tracking-[-0.02em] md:text-[56px]">{t('title')}</h1>
@@ -149,69 +163,73 @@ export default async function AppsPage({
             </Link>
           </span>
         </div>
-        <p className="max-w-[760px] text-sr-body text-ink-2 md:text-sr-lead">{t('lead')}</p>
+        {/* One quiet line (design v2): the chips and the list do the explaining. */}
+        <p className="max-w-[760px] text-sr-small text-ink-3">{t('lead')}</p>
       </section>
 
-      <section aria-label={t('filters')} className="flex flex-col gap-3 border-y border-rule py-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <nav aria-label={t('kindLabel')} className="flex flex-wrap gap-1.5">
-            {[{ key: '', name: tr('appsAll') }, ...KINDS.map((k) => ({ key: k, name: kindName[k] }))].map((x) => (
-              <Link
-                key={x.key || 'all'}
-                href={href({ kind: x.key, page: 1 })}
-                aria-current={kind === x.key ? 'true' : undefined}
-                className={`flex h-11 items-center rounded border px-3 text-[13px] md:h-8 ${
-                  kind === x.key ? 'border-ink bg-ink text-paper' : 'border-rule text-ink-2 hover:border-ink-3 hover:text-ink'
-                }`}
-              >
-                {x.name}
-              </Link>
-            ))}
-          </nav>
-          <span aria-hidden="true" className="mx-1 hidden h-6 w-px bg-rule md:block" />
-          <nav aria-label={t('osLabel')} className="flex flex-wrap gap-1.5">
-            {[{ key: '', name: t('allOs') }, ...OSES.map((o) => ({ key: o, name: OS_NAME[o] }))].map((x) => (
-              <Link
-                key={x.key || 'all'}
-                href={href({ os: x.key, page: 1 })}
-                aria-current={os === x.key ? 'true' : undefined}
-                className={`flex h-11 items-center rounded border px-3 text-[13px] md:h-8 ${
-                  os === x.key ? 'border-ink bg-ink text-paper' : 'border-rule text-ink-2 hover:border-ink-3 hover:text-ink'
-                }`}
-              >
-                {x.name}
-              </Link>
-            ))}
-          </nav>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Dropdown
-            label={major ? t('shelfIs', { name: majorLabel(major) }) : t('shelfAll')}
-            active={!!major}
-            items={[
-              { key: 'all', label: t('shelfAllItem'), href: href({ shelf: '', page: 1 }), active: !major },
-              ...majors.map((m) => ({ key: m, label: majorLabel(m), href: href({ shelf: m, page: 1 }), active: major === m })),
-            ]}
-          />
-          {major && (
-            <Dropdown
-              label={shelf !== major ? subLabel(shelf) : t('subAll')}
-              active={shelf !== major}
-              items={[
-                { key: 'all', label: t('subAll'), href: href({ shelf: major, page: 1 }), active: shelf === major },
-                ...subsOf(major).map((s) => {
-                  const v = shelfValue(major, s);
-                  return { key: v, label: subLabel(v), href: href({ shelf: v, page: 1 }), active: shelf === v };
-                }),
-              ]}
-            />
-          )}
-          <Segmented
-            label={t('sortLabel')}
-            items={SORTS.map((s) => ({ key: s, label: sortLabel[s], href: href({ sort: s, page: 1 }), active: sort === s }))}
-          />
-        </div>
-      </section>
+      <CategoryNav
+        text={{
+          label: t('filters'),
+          moreAll: cn('shelvesTitle', { n: '{n}' }),
+          moreSub: cn('moreSub', { n: '{n}' }),
+          filters: cn('filters'),
+          browse: cn('browse'),
+          close: cn('close'),
+          sort: cn('sort'),
+          fastest: cn('fastest'),
+          filtersFolded: t('kindLabel'),
+        }}
+        all={{ key: 'all', label: tr('appsAll'), href: href({ shelf: '', page: 1 }), active: !major }}
+        chips={shelfChips.filter((c) => c.active || (c.count ?? SMALL_SHELF) >= SMALL_SHELF)}
+        link={devChip}
+        sub={
+          major && subsOf(major).length > 1
+            ? {
+                label: majorLabel(major),
+                all: { key: major, label: tr('appsAll'), href: href({ shelf: major, page: 1 }), count: countOf(major), active: shelf === major },
+                chips: subsOf(major)
+                  .map((sub) => {
+                    const v = shelfValue(major, sub);
+                    return { key: v, label: subLabel(v), href: href({ shelf: v, page: 1 }), count: counts?.[v], active: shelf === v };
+                  })
+                  .sort((a, z) => (z.count ?? 0) - (a.count ?? 0)),
+              }
+            : undefined
+        }
+        groups={[
+          {
+            key: 'kind',
+            label: t('kindLabel'),
+            items: [{ key: 'all', name: tr('appsAll') }, ...KINDS.map((k) => ({ key: k, name: kindName[k] }))].map((x) => ({
+              key: x.key,
+              label: x.name,
+              href: href({ kind: x.key === 'all' ? '' : x.key, page: 1 }),
+              active: (kind || 'all') === x.key,
+            })),
+          },
+          {
+            key: 'os',
+            label: t('osLabel'),
+            segmented: true,
+            items: [{ key: 'all', name: t('allOs') }, ...OSES.map((o) => ({ key: o, name: OS_NAME[o] }))].map((x) => ({
+              key: x.key,
+              label: x.name,
+              href: href({ os: x.key === 'all' ? '' : x.key, page: 1 }),
+              active: (os || 'all') === x.key,
+            })),
+          },
+        ]}
+        sort={{
+          label: t('sortLabel'),
+          items: SORTS.map((s) => ({ key: s, label: sortLabel[s], href: href({ sort: s, page: 1 }), active: sort === s })),
+        }}
+        summary={[sortLabel[sort], scope].filter(Boolean).join(' · ')}
+        overview={{
+          title: cn('shelvesTitle', { n: shelfChips.length }),
+          hint: cn('shelvesHint'),
+          cards: [...shelfChips, ...(devChip ? [devChip] : [])],
+        }}
+      />
 
       {items.length === 0 ? (
         <div className="flex flex-col items-start gap-3 border-b border-rule py-12">

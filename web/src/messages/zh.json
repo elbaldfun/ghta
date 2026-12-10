@@ -850,5 +850,30 @@
     "newCount": "今天在榜的应用里，有 {n} 个是近 {days} 天首发的",
     "newOnCharts": "上了 {n} 张榜",
     "newReleased": "首发 {day}"
+  },
+  "catnav": {
+    "label": "分类",
+    "moreAll": "全部 {n} 类",
+    "moreSub": "更多 {n}",
+    "filters": "筛选",
+    "browse": "按分类浏览",
+    "close": "关闭",
+    "sort": "排序",
+    "fastest": "本周最快",
+    "any": "任意",
+    "lang": "语言",
+    "type": "形态",
+    "license": "许可证",
+    "os": "系统",
+    "overviewTitle": "全部 {n} 个分类",
+    "overviewHint": "按项目数排 · 每类列出近 7 日涨得最快的 3 个 · Esc 关闭",
+    "hideLists": "隐藏清单与教程",
+    "listsHidden": "已隐藏清单与教程",
+    "appsLinkDesc": "能直接装来用的软件，另有专页",
+    "appsLinkGo": "去开源应用页 →",
+    "shelvesTitle": "全部 {n} 个货架",
+    "shelvesHint": "按应用数排 · Esc 关闭",
+    "moreGenres": "更多 {n}",
+    "iosPick": "国家与榜单"
   }
 }
