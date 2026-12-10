@@ -22,6 +22,10 @@ func TestBoardsJob(t *testing.T) {
 	d1 := 40.0
 	a := gh("al/a", "Go", 5000, "ai/llm-serving")
 	a.Gh, a.Growth.D1 = &item.GitHub{Owner: "al", PushedAt: now.Add(-48 * time.Hour)}, &d1
+	aD7 := 70.0
+	a.Growth.D7, a.Labels.TaglineZh = &aD7, "推理服务"
+	// No point for today yet: the spark ends on the 13th.
+	a.History = []item.Point{{D: "2026-10-12", V: 4950}, {D: "2026-10-13", V: 4990}}
 	gone := gh("al/gone", "Go", 90000, "ai/llm-serving")
 	gone.Gh, gone.Stale = &item.GitHub{Owner: "al"}, true
 	model := gh("m/x", "", 100)
@@ -62,6 +66,10 @@ func TestBoardsJob(t *testing.T) {
 	at, err := st.Board(ctx, boards.DevelopersKey(boards.DevRising, "ai"), &devs)
 	if err != nil || !at.Equal(now) || len(devs) != 1 || devs[0].Login != "al" || devs[0].TotalStars != 5000 || devs[0].Growth != 40 {
 		t.Fatalf("ai rising = %+v at %v, %v; the stale repo must not count", devs, at, err)
+	}
+	if d := devs[0]; d.Growth7 != 70 || d.HotRepo == nil || d.HotRepo.ID != "al/a" || d.HotRepo.TaglineZh != "推理服务" ||
+		len(d.Spark) != boards.SparkDays || d.Spark[boards.SparkDays-1] != 40 || d.Spark[boards.SparkDays-2] != 0 {
+		t.Fatalf("ai rising row = %+v hot %+v; want growth7, the hot repo's tagline and a spark ending on the 13th", d, d.HotRepo)
 	}
 	var heat []boards.HeatCell
 	if _, err := st.Board(ctx, boards.HeatKey, &heat); err != nil || len(heat) != 2 {
