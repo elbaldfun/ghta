@@ -18,6 +18,7 @@ import (
 // is no such board.
 func (a *API) registerBoards(r gin.IRouter) {
 	r.GET("/developers", a.developers)
+	r.GET("/developers/:login", a.developer)
 	r.GET("/topics", a.topics)
 	r.GET("/ecosystem", a.ecosystem)
 	r.GET("/heat", a.heat)
@@ -58,6 +59,107 @@ func (a *API) developers(c *gin.Context) {
 	}
 	a.cached(c, maxAgeBoard, gin.H{"data": page(rows, limit, pg), "total": len(rows), "page": pg,
 		"board": board, "domain": domain, "computedAt": at})
+}
+
+// ghLogin is a GitHub login: letters, digits and single inner hyphens, at
+// most 39 characters.
+var ghLogin = regexp.MustCompile(`^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$`)
+
+// devReleases is how many recent releases the developer page lists.
+const devReleases = 3
+
+// DeveloperPage is GET /v1/developers/{login}.
+type DeveloperPage struct {
+	Login           string `json:"login"`
+	Type            string `json:"type"`
+	Name            string `json:"name,omitempty"`
+	Bio             string `json:"bio,omitempty"`
+	Company         string `json:"company,omitempty"`
+	Location        string `json:"location,omitempty"`
+	Blog            string `json:"blog,omitempty"`
+	AvatarURL       string `json:"avatarUrl,omitempty"`
+	Followers       int    `json:"followers"`
+	PublicRepos     int    `json:"publicRepos"`
+	GitHubURL       string `json:"githubUrl"`
+	TwitterUsername string `json:"twitterUsername,omitempty"`
+	XURL            string `json:"xUrl,omitempty"`
+	// Domain is the boards the ranks are read from; a rank is null when the
+	// developer is not on that board.
+	Domain string         `json:"domain"`
+	Ranks  DeveloperRanks `json:"ranks"`
+	// Row is the developer's merit-board row in the domain: repo count,
+	// stars, growth, growth7, hotRepo and spark. Null off the board.
+	Row        *boards.Developer    `json:"row"`
+	Releases   []store.OwnerRelease `json:"releases"`
+	ComputedAt time.Time            `json:"computedAt"`
+}
+
+// DeveloperRanks are 1-based positions on the two developer boards.
+type DeveloperRanks struct {
+	Rising *int `json:"rising"`
+	Merit  *int `json:"merit"`
+}
+
+// GET /v1/developers/{login}?domain=all
+func (a *API) developer(c *gin.Context) {
+	login := c.Param("login")
+	if !ghLogin.MatchString(login) {
+		a.fail(c, errBadInput("login must be a GitHub login"))
+		return
+	}
+	domain := c.DefaultQuery("domain", "all")
+	if !slugWord.MatchString(domain) {
+		a.fail(c, errBadInput("domain must be all or a top-level domain"))
+		return
+	}
+	ctx := c.Request.Context()
+	p, err := a.st.Developer(ctx, login)
+	if errors.Is(err, store.ErrNoDeveloper) {
+		err = errNotFound
+	}
+	if err != nil {
+		a.fail(c, err)
+		return
+	}
+	out := DeveloperPage{Login: p.Login, Type: p.Type, Name: p.Name, Bio: p.Bio, Company: p.Company,
+		Location: p.Location, Blog: p.Blog, AvatarURL: p.AvatarURL, Followers: p.Followers,
+		PublicRepos: p.PublicRepos, GitHubURL: "https://github.com/" + p.Login,
+		TwitterUsername: p.TwitterUsername, Domain: domain}
+	if p.TwitterUsername != "" {
+		out.XURL = "https://x.com/" + p.TwitterUsername
+	}
+	for _, b := range []struct {
+		board string
+		rank  **int
+	}{{boards.DevRising, &out.Ranks.Rising}, {boards.DevMerit, &out.Ranks.Merit}} {
+		var rows []boards.Developer
+		at, err := a.st.Board(ctx, boards.DevelopersKey(b.board, domain), &rows)
+		if errors.Is(err, store.ErrNoBoard) {
+			continue
+		}
+		if err != nil {
+			a.fail(c, err)
+			return
+		}
+		if at.After(out.ComputedAt) {
+			out.ComputedAt = at
+		}
+		for i := range rows {
+			if rows[i].Login == p.Login {
+				n := i + 1
+				*b.rank = &n
+				if b.board == boards.DevMerit {
+					out.Row = &rows[i]
+				}
+				break
+			}
+		}
+	}
+	if out.Releases, err = a.st.OwnerReleases(ctx, p.Login, devReleases); err != nil {
+		a.fail(c, err)
+		return
+	}
+	a.cached(c, maxAgeBoard, gin.H{"data": out})
 }
 
 // GET /v1/topics?sort=hot|popular&domain=all&limit=40
