@@ -22,9 +22,16 @@ starrank.dev {
 
 	reverse_proxy ghta-web:3000
 
+	# Access log goes to a rolled file on the caddy_data volume, not stdout:
+	# stdout lands in the container's json-file log, which Docker never rotates
+	# here, and it grew to 35 GB and filled the disk on 2026-12-08.
 	log {
-		output stdout
-		format console
+		output file /data/logs/starrank-access.log {
+			roll_size 50MiB
+			roll_keep 5
+			roll_keep_for 720h
+		}
+		format json
 	}
 }
 
@@ -47,8 +54,15 @@ api.starrank.dev {
 
 	reverse_proxy ghta-api:3000
 
+	# Access log goes to a rolled file on the caddy_data volume, not stdout:
+	# stdout lands in the container's json-file log, which Docker never rotates
+	# here, and it grew to 35 GB and filled the disk on 2026-12-08.
 	log {
-		output stdout
-		format console
+		output file /data/logs/starrank-api-access.log {
+			roll_size 50MiB
+			roll_keep 5
+			roll_keep_for 720h
+		}
+		format json
 	}
 }
