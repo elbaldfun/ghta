@@ -204,6 +204,8 @@ export interface SearchParamsIn {
   sort?: SortOption;
   page?: number;
   perPage?: number;
+  /** Forms to leave out, e.g. ['awesome', 'tutorial', 'interview']. */
+  excludeType?: string[];
 }
 
 /** The list endpoint stops counting here; a total this size means "or more". */
@@ -223,6 +225,7 @@ function listParams(p: SearchParamsIn): URLSearchParams {
   const params = new URLSearchParams();
   if (p.category) params.set('domain', p.category);
   if (p.type) params.set('type', p.type);
+  if (p.excludeType?.length) params.set('excludeType', p.excludeType.join(','));
   if (p.q) params.set('q', p.q);
   if (p.language) params.set('language', p.language);
   if (p.license && LICENSE_NAMES[p.license]) params.set('license', LICENSE_NAMES[p.license]);

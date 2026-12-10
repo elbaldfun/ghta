@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"sort"
 
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/mongo"
@@ -99,4 +100,91 @@ func (s *Store) DomainCounts(ctx context.Context, source string) (map[string]int
 		out[r.ID] = r.N
 	}
 	return out, nil
+}
+
+// ChartDays returns the days that have a snapshot of a source's charts of one
+// genre, newest first, at most n.
+func (s *Store) ChartDays(ctx context.Context, source, genre string, n int) ([]string, error) {
+	raw, err := s.ChartSnapshots().Distinct(ctx, "day", bson.M{"source": source, "genre": genre})
+	if err != nil {
+		return nil, fmt.Errorf("chart days: %w", err)
+	}
+	days := make([]string, 0, len(raw))
+	for _, d := range raw {
+		if s, ok := d.(string); ok {
+			days = append(days, s)
+		}
+	}
+	sort.Sort(sort.Reverse(sort.StringSlice(days)))
+	if len(days) > n {
+		days = days[:n]
+	}
+	return days, nil
+}
+
+// GenrePlaces counts the places on a source's charts of one genre on the
+// given days by the primary genre (app.genreId) of the app holding each: an
+// app on three charts on two days counts six. Places of apps with no item
+// are left out; their count is returned as unknown.
+func (s *Store) GenrePlaces(ctx context.Context, source, genre string, days []string) (places map[string]int, unknown int, err error) {
+	places = map[string]int{}
+	if len(days) == 0 {
+		return places, 0, nil
+	}
+	cur, err := s.ChartSnapshots().Find(ctx, bson.M{"source": source, "genre": genre, "day": bson.M{"$in": days}},
+		options.Find().SetProjection(bson.M{"entries": 1}))
+	if err != nil {
+		return nil, 0, fmt.Errorf("genre places: %w", err)
+	}
+	seen := map[string]int{}
+	for cur.Next(ctx) {
+		var c struct {
+			Entries []string `bson:"entries"`
+		}
+		if err := cur.Decode(&c); err != nil {
+			cur.Close(ctx)
+			return nil, 0, fmt.Errorf("genre places: %w", err)
+		}
+		for _, id := range c.Entries {
+			seen[id]++
+		}
+	}
+	if err := cur.Err(); err != nil {
+		cur.Close(ctx)
+		return nil, 0, fmt.Errorf("genre places: %w", err)
+	}
+	cur.Close(ctx)
+
+	ids := make([]string, 0, len(seen))
+	for id := range seen {
+		ids = append(ids, id)
+	}
+	found := map[string]bool{}
+	for start := 0; start < len(ids); start += 1000 {
+		batch := ids[start:min(start+1000, len(ids))]
+		cur, err := s.Items().Find(ctx, bson.M{"source": source, "externalId": bson.M{"$in": batch}},
+			options.Find().SetProjection(bson.M{"externalId": 1, "app.genreId": 1}))
+		if err != nil {
+			return nil, 0, fmt.Errorf("genre places: %w", err)
+		}
+		var rows []struct {
+			ExternalID string `bson:"externalId"`
+			App        struct {
+				GenreID string `bson:"genreId"`
+			} `bson:"app"`
+		}
+		if err := cur.All(ctx, &rows); err != nil {
+			return nil, 0, fmt.Errorf("genre places: %w", err)
+		}
+		for _, r := range rows {
+			found[r.ExternalID] = true
+			places[r.App.GenreID] += seen[r.ExternalID]
+		}
+	}
+	for id, n := range seen {
+		if !found[id] {
+			unknown += n
+		}
+	}
+	return places, unknown, nil
 }

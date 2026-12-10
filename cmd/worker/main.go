@@ -238,6 +238,8 @@ func scheduled(st *store.Store, log *slog.Logger) ([]worker.Job, error) {
 		pipeline.NewIOS(st, appstore.NewClient(pace), iosCountries(), shelve, log),
 		// After the charts: the new-apps boards read the places ios just wrote.
 		pipeline.NewIOSNew(st, iosCountries(), log),
+		// The genre navigation's order, from the overall charts' last 30 days.
+		pipeline.NewIOSGenres(st, log),
 	}, nil
 }
 
