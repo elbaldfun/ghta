@@ -77,7 +77,7 @@ func (c *Corpus) Overview(tree taxonomy.Tree, apps []App) Overview {
 		hidden := slices.Contains(OverviewHiddenTypes, r.Labels.Type)
 		for top := range in {
 			counts[top]++
-			if r.Growth.D7 != nil && *r.Growth.D7 > 0 && !hidden {
+			if r.Growth.D7 != nil && *r.Growth.D7 >= 1 && !hidden {
 				picks[top] = append(picks[top], OverviewPick{ID: r.ExternalID, Name: r.Name,
 					Stars: int(r.stars()), D7: int(*r.Growth.D7)})
 			}
@@ -91,7 +91,9 @@ func (c *Corpus) Overview(tree taxonomy.Tree, apps []App) Overview {
 	}
 
 	var groups []string
+	known := map[string]bool{} // as ShelfFacets counts: only the tree's shelves
 	for _, s := range Shelves(tree) {
+		known[s] = true
 		if g := ShelfGroup(s); !slices.Contains(groups, g) {
 			groups = append(groups, g)
 		}
@@ -100,7 +102,7 @@ func (c *Corpus) Overview(tree taxonomy.Tree, apps []App) Overview {
 	gPicks := map[string][]OverviewPick{}
 	for i := range apps {
 		a := &apps[i]
-		if !a.Listed || a.Group == "" {
+		if !a.Listed || !known[a.Shelf] {
 			continue
 		}
 		gCounts[a.Group]++

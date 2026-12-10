@@ -43,6 +43,7 @@ func TestOverview(t *testing.T) {
 		app("m/one", "media/player", 5, true), app("m/two", "media/player", 9, true),
 		app("t/term", "devtools/terminal", 3, true),
 		app("m/hidden", "media/player", 99, false), // an alternatives-only row
+		app("m/gone", "media/old-leaf", 99, true), // a shelf no longer in the tree
 	}
 
 	ov := c.Overview(ovTree, apps)
