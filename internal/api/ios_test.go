@@ -11,6 +11,7 @@ import (
 
 	"github.com/elbaldfun/ghta/internal/boards"
 	"github.com/elbaldfun/ghta/internal/item"
+	"github.com/elbaldfun/ghta/internal/source/appstore"
 	"github.com/elbaldfun/ghta/internal/store"
 )
 
@@ -167,6 +168,18 @@ func TestIOSApp(t *testing.T) {
 		if x.Slug == "productivity" && x.Count != 2 || x.Slug == "games" && x.Count != 0 {
 			t.Errorf("genre %+v", x)
 		}
+	}
+	// No order computed yet: games first, then Apple's order.
+	if g.Data.Genres[0].Slug != "games" || g.Data.Genres[1].Slug != appstore.Genres[0].Slug || g.Data.Genres[24].Order != 25 {
+		t.Errorf("default order %+v", g.Data.Genres[:2])
+	}
+	// With the ios-genres board, its order.
+	if err := st.PutBoard(ctx, boards.IOSGenresKey, boards.IOSGenres(map[string]int{"6007": 3, "6015": 1}), now); err != nil {
+		t.Fatal(err)
+	}
+	get(t, r, "/v1/ios/genres", nil, &g)
+	if gs := g.Data.Genres; len(gs) != 25 || gs[0].Slug != "games" || gs[1].Slug != "productivity" || gs[1].Share != 0.75 || gs[1].Order != 2 || gs[1].Count != 2 || gs[2].Slug != "finance" {
+		t.Errorf("board order %+v", g.Data.Genres[:3])
 	}
 }
 
