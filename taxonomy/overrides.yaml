@@ -663,3 +663,10 @@ items:
     paths: []
     shelf: health/wellness
     why: 习惯追踪应用；负责人定习惯类归健康，不归待办
+
+  # ── 2026-12-10 榜单页分类导航改版顺带修的 ──
+  - id: donnemartin/system-design-primer
+    type: interview
+    paths: [web/backend]
+    shelf: excluded
+    why: 系统设计面试资料，Q23 system-design=interview；领域照 golden 里的 karanpratapsingh/system-design 挂 web/backend。原来规则层按 design/design-system 标签判成 web/ui-components，不是它

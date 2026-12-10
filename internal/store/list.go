@@ -65,10 +65,13 @@ type ListQuery struct {
 	Owner    string
 	Language string
 	// Domain is a leaf path ("ai/vision") or a top-level domain ("ai").
-	Domain  string
-	Type    string
-	License string
-	Topics  []string // every one must be present
+	Domain string
+	Type   string
+	// ExcludeTypes are forms left out, as the "hide lists and tutorials"
+	// switch asks: awesome, interview, tutorial.
+	ExcludeTypes []string
+	License      string
+	Topics       []string // every one must be present
 	// Stars and Issues are range conditions on the metric (pkg/query).
 	Stars, Issues bson.M
 	// Q searches text. Latin text goes through the text index and, unless a
@@ -115,7 +118,12 @@ func (q ListQuery) filter() bson.M {
 	default:
 		f["labels.domain"] = bson.M{"$regex": "^" + regexp.QuoteMeta(q.Domain) + "/"}
 	}
-	if q.Type != "" {
+	switch {
+	case len(q.ExcludeTypes) > 0 && q.Type != "":
+		f["labels.type"] = bson.M{"$eq": q.Type, "$nin": q.ExcludeTypes}
+	case len(q.ExcludeTypes) > 0:
+		f["labels.type"] = bson.M{"$nin": q.ExcludeTypes}
+	case q.Type != "":
 		f["labels.type"] = q.Type
 	}
 	if q.License != "" {

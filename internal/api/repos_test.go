@@ -112,25 +112,30 @@ func TestListRepos(t *testing.T) {
 		t.Fatalf("ascending = %s; ties reverse with the order", names(p))
 	}
 	for url, want := range map[string]string{
-		"/v1/repos?sort=weekly&limit=2":       "o/react,o/react-kit",
-		"/v1/repos?language=Go":               "o/tie-a,o/tie-b",
-		"/v1/repos?domain=web":                "o/react-kit,o/react",
-		"/v1/repos?domain=ai/vision&type=cli": "o/tagged",
-		"/v1/repos?topics=react,ui":           "o/react-kit",
-		"/v1/repos?stars=100..250":            "o/react-kit,o/react",
-		"/v1/repos?q=react":                   "o/react,o/react-kit", // the exact name first
-		"/v1/repos?q=react&sort=stars":        "o/react-kit,o/react",
-		"/v1/repos?q=%E7%AC%94%E8%AE%B0":      "o/tagged", // 笔记, in the Chinese tagline
-		"/v1/repos?limit=2&page=3":            "o/tie-b",
-		"/v1/repos?owner=o&language=Go":       "o/tie-a,o/tie-b",
-		"/v1/repos?owner=o.":                  "", // a literal account, not a pattern
+		"/v1/repos?sort=weekly&limit=2":                            "o/react,o/react-kit",
+		"/v1/repos?language=Go":                                    "o/tie-a,o/tie-b",
+		"/v1/repos?domain=web":                                     "o/react-kit,o/react",
+		"/v1/repos?domain=ai/vision&type=cli":                      "o/tagged",
+		"/v1/repos?topics=react,ui":                                "o/react-kit",
+		"/v1/repos?stars=100..250":                                 "o/react-kit,o/react",
+		"/v1/repos?q=react":                                        "o/react,o/react-kit", // the exact name first
+		"/v1/repos?q=react&sort=stars":                             "o/react-kit,o/react",
+		"/v1/repos?q=%E7%AC%94%E8%AE%B0":                           "o/tagged", // 笔记, in the Chinese tagline
+		"/v1/repos?limit=2&page=3":                                 "o/tie-b",
+		"/v1/repos?owner=o&language=Go":                            "o/tie-a,o/tie-b",
+		"/v1/repos?owner=o.":                                       "", // a literal account, not a pattern
+		"/v1/repos?excludeType=cli":                                "o/react-kit,o/react,o/tie-a,o/tie-b",
+		"/v1/repos?excludeType=awesome,interview,tutorial&limit=2": "o/tagged,o/react-kit", // untyped rows stay
+		"/v1/repos?type=cli&excludeType=cli":                       "",
+		"/v1/repos?type=cli&excludeType=tutorial":                  "o/tagged",
 	} {
 		get(t, r, url, nil, &p)
 		if names(p) != want {
 			t.Errorf("%s = %s; want %s", url, names(p), want)
 		}
 	}
-	for _, url := range []string{"/v1/repos?sort=size", "/v1/repos?sort=stars:up", "/v1/repos?stars=lots", "/v1/repos?limit=51", "/v1/repos?page=0"} {
+	for _, url := range []string{"/v1/repos?sort=size", "/v1/repos?sort=stars:up", "/v1/repos?stars=lots", "/v1/repos?limit=51", "/v1/repos?page=0",
+		"/v1/repos?excludeType=Tutorial", "/v1/repos?excludeType=a,b,c,d,e,f,g,h,i"} {
 		if w := get(t, r, url, nil, nil); w.Code != http.StatusBadRequest {
 			t.Errorf("%s = %d; want 400", url, w.Code)
 		}
