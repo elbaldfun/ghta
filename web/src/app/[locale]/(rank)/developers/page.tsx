@@ -57,8 +57,8 @@ export default async function DevelopersPage({
 
   // Representative repo: the v2 hotRepo, else the biggest repo. Without v2's
   // spark, the 30 daily bars come from the repo's star readings.
-  const repoOf = (d: RankedDeveloper) => d.hotRepo?.fullName ?? d.topRepo;
-  const missing = items.filter((d) => !d.hotRepo?.spark?.length && repoOf(d)).map((d) => repoOf(d) as string);
+  const repoOf = (d: RankedDeveloper) => d.hotRepo?.id ?? d.topRepo;
+  const missing = items.filter((d) => !d.spark?.length && repoOf(d)).map((d) => repoOf(d) as string);
   const trends = missing.length ? await getTrends(missing.slice(0, 60), 31) : {};
 
   const label = (g: CategoryNode): string =>
@@ -81,16 +81,15 @@ export default async function DevelopersPage({
       name: d.name || d.login,
       company: d.company?.replace(/^@/, ''),
       avatarUrl: d.avatarUrl,
-      // Before v2 the boards carry one recent gain: a day's, on the rising board.
       week: d.growth7 ?? null,
-      today: d.growthToday ?? (board === 'rising' ? d.growth : null),
+      today: d.growth,
       total: d.totalStars,
       repo: full
         ? {
             fullName: full,
             tagline: (zh ? h?.taglineZh : h?.taglineEn) || h?.taglineEn || h?.description || undefined,
             kind: h ? kindOf(h.type, h.domain) || undefined : undefined,
-            spark: h?.spark?.length ? h.spark : dailySeries(trends[full]).slice(-30),
+            spark: d.spark?.length ? d.spark : dailySeries(trends[full]).slice(-30),
           }
         : undefined,
     };
