@@ -1,6 +1,7 @@
 package api
 
 import (
+	"errors"
 	"regexp"
 	"slices"
 	"strings"
@@ -11,6 +12,7 @@ import (
 	"github.com/elbaldfun/ghta/internal/boards"
 	"github.com/elbaldfun/ghta/internal/item"
 	"github.com/elbaldfun/ghta/internal/source/appstore"
+	"github.com/elbaldfun/ghta/internal/store"
 )
 
 // The App Store pages: Apple's own charts per storefront × chart × genre,
@@ -401,24 +403,55 @@ func (a *API) iosHistory(c *gin.Context) {
 	a.cached(c, maxAgeStore, gin.H{"data": h})
 }
 
-// IOSGenre is one charted genre and how many tracked apps it has.
+// IOSGenre is one charted genre and how many tracked apps it has. Order is
+// the genre navigation's fixed order (games first, then share of the
+// overall-chart places over the last 30 chart days); Share is that share,
+// 0–1, and 0 until the ios-genres job has run.
 type IOSGenre struct {
-	Slug  string `json:"slug"`
-	ID    string `json:"id"`
-	Count int    `json:"count"`
+	Slug  string  `json:"slug"`
+	ID    string  `json:"id"`
+	Count int     `json:"count"`
+	Order int     `json:"order"`
+	Share float64 `json:"share"`
 }
 
 // GET /v1/ios/genres — what the chart routes accept: storefronts, chart
-// kinds and genres, in Apple's genre order.
+// kinds and genres. Genres come in navigation order (the ios-genres board;
+// before it is written, games first then Apple's order).
 func (a *API) iosGenres(c *gin.Context) {
-	counts, err := a.st.DomainCounts(c.Request.Context(), item.SourceIOS)
+	ctx := c.Request.Context()
+	counts, err := a.st.DomainCounts(ctx, item.SourceIOS)
 	if err != nil {
 		a.fail(c, err)
 		return
 	}
-	genres := make([]IOSGenre, 0, len(appstore.Genres))
+	var order []boards.IOSGenreRow
+	if _, err := a.st.Board(ctx, boards.IOSGenresKey, &order); errors.Is(err, store.ErrNoBoard) {
+		order = boards.IOSGenres(nil)
+	} else if err != nil {
+		a.fail(c, err)
+		return
+	}
+	slugs := map[string]string{}
 	for _, g := range appstore.Genres {
-		genres = append(genres, IOSGenre{Slug: g.Slug, ID: g.ID, Count: counts[appstore.DomainPrefix+g.Slug]})
+		slugs[g.ID] = g.Slug
+	}
+	genres := make([]IOSGenre, 0, len(appstore.Genres))
+	for _, r := range order {
+		slug, ok := slugs[r.ID]
+		if !ok {
+			continue // a genre no longer charted
+		}
+		delete(slugs, r.ID)
+		genres = append(genres, IOSGenre{Slug: slug, ID: r.ID, Count: counts[appstore.DomainPrefix+slug], Share: r.Share})
+	}
+	for _, g := range appstore.Genres { // charted since the board was written
+		if _, ok := slugs[g.ID]; ok {
+			genres = append(genres, IOSGenre{Slug: g.Slug, ID: g.ID, Count: counts[appstore.DomainPrefix+g.Slug]})
+		}
+	}
+	for i := range genres {
+		genres[i].Order = i + 1
 	}
 	a.cached(c, maxAgeStore, gin.H{"data": gin.H{
 		"countries": IOSCountries, "charts": appstore.Charts, "genres": genres,
