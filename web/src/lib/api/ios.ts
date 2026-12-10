@@ -21,10 +21,9 @@ export const IOS_GENRES = [
 export type IOSGenre = (typeof IOS_GENRES)[number];
 
 /**
- * The order of the genre chips: fixed, games first, the rest by how often
- * they appeared on the US free, paid and grossing charts (2026-12-10). Not
- * recomputed per day so the row does not shuffle; to be replaced by the
- * 30-day order the ranking line computes.
+ * The genre chips' fallback order: games first, the rest by how often they
+ * appeared on the US free, paid and grossing charts (2026-12-10). Used only
+ * until /v1/ios/genres serves its own `order` (see getGenreOrder).
  */
 export const IOS_GENRE_ORDER: readonly IOSGenre[] = [
   'games', 'entertainment', 'productivity', 'photo-video', 'shopping', 'music', 'social-networking',
@@ -157,6 +156,24 @@ export interface NewPage {
 export interface IOSPoint {
   t: number;
   v: number;
+}
+
+/**
+ * The genre chips' order from /v1/ios/genres: games first, the rest by their
+ * share of the overall charts over the last 30 snapshot days, computed daily
+ * by the ios-genres job. The array comes sorted; it counts only once its
+ * entries carry `order` (an older backend lists Apple's order), else the
+ * fixed IOS_GENRE_ORDER. Unknown slugs are dropped, missing ones appended.
+ */
+export async function getGenreOrder(): Promise<readonly IOSGenre[]> {
+  const res = await apiGet<{ data: { genres?: { slug: string; order?: number }[] } }>('/ios/genres', 3600);
+  const list = res.error === null ? (res.data.data?.genres ?? []) : [];
+  if (list.length === 0 || list.some((g) => typeof g.order !== 'number')) return IOS_GENRE_ORDER;
+  const known = [...list]
+    .sort((a, z) => (a.order ?? 0) - (z.order ?? 0))
+    .map((g) => g.slug)
+    .filter((s): s is IOSGenre => (IOS_GENRES as readonly string[]).includes(s));
+  return [...known, ...IOS_GENRES.filter((g) => !known.includes(g))];
 }
 
 export async function getChart(country: string, chart: string, genre = 'all'): Promise<Fetched<ChartPage>> {

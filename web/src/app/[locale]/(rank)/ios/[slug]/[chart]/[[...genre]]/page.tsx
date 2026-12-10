@@ -10,7 +10,7 @@ import {
   COUNTRY_COOKIE,
   IOS_CHARTS,
   IOS_COUNTRIES,
-  IOS_GENRE_ORDER,
+  getGenreOrder,
   chartPath,
   countryName,
   getChart,
@@ -60,7 +60,7 @@ export default async function IOSChartPage({ params }: { params: Params }) {
   setRequestLocale(locale);
   const t = await getTranslations('ios');
   const cn = await getTranslations('catnav');
-  const res = await getChart(c.country, c.chart, c.genre);
+  const [res, genreOrder] = await Promise.all([getChart(c.country, c.chart, c.genre), getGenreOrder()]);
   const page = res.data;
   const genreName = (g: string) => (g === 'all' ? t('genreAll') : t(`g_${g}` as never));
   const chartName = t(`chart_${c.chart}`);
@@ -107,7 +107,7 @@ export default async function IOSChartPage({ params }: { params: Params }) {
         </div>
       </section>
 
-      {/* Genres in a fixed order, no counts: each is Apple's own top list. */}
+      {/* Genres in a fixed order (games first, then 30-day chart share), no counts: each is Apple's own top list. */}
       <CategoryNav
         text={{
           label: t('genreLabel'),
@@ -120,7 +120,7 @@ export default async function IOSChartPage({ params }: { params: Params }) {
           fastest: cn('fastest'),
         }}
         all={{ key: 'all', label: genreName('all'), href: chartPath(c.country, c.chart), active: c.genre === 'all' }}
-        chips={IOS_GENRE_ORDER.map((g) => ({
+        chips={genreOrder.map((g) => ({
           key: g,
           label: genreName(g),
           href: chartPath(c.country, c.chart, g),
