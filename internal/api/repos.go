@@ -109,6 +109,20 @@ var sorts = map[string]string{
 
 const maxListLimit = 50
 
+// maxExcludeTypes bounds excludeType; there are eight forms.
+const maxExcludeTypes = 8
+
+// isFormKey reports a plausible form key (facets.yaml): lower-case letters.
+// An unknown one excludes nothing, as an unknown type matches nothing.
+func isFormKey(s string) bool {
+	for _, r := range s {
+		if r < 'a' || r > 'z' {
+			return false
+		}
+	}
+	return s != ""
+}
+
 // GET /v1/repos — a page of GitHub repositories.
 //
 //	q         text search (relevance order unless sort is given)
@@ -116,6 +130,8 @@ const maxListLimit = 50
 //	language  exact language
 //	domain    a leaf path or a top-level domain
 //	type      a form (cli, app, library, …)
+//	excludeType  comma-separated forms to leave out; the "hide lists and
+//	          tutorials" switch sends awesome,interview,tutorial
 //	license   exact license name
 //	topics    comma-separated; every one must be present
 //	stars     range on stars: "a..b", ">n", "<n" or "n"
@@ -137,6 +153,16 @@ func (a *API) listRepos(c *gin.Context) {
 		if t = strings.TrimSpace(t); t != "" {
 			q.Topics = append(q.Topics, t)
 		}
+	}
+	for _, t := range strings.Split(c.Query("excludeType"), ",") {
+		if t = strings.TrimSpace(t); t == "" {
+			continue
+		}
+		if !isFormKey(t) || len(q.ExcludeTypes) == maxExcludeTypes {
+			a.fail(c, errBadInput("excludeType: up to 8 forms, lower-case letters only"))
+			return
+		}
+		q.ExcludeTypes = append(q.ExcludeTypes, t)
 	}
 	var err error
 	if q.Stars, err = query.ParseRange(c.Query("stars")); err != nil {

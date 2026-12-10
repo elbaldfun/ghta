@@ -82,7 +82,7 @@ func AppFilter() bson.M {
 func AppProjection() bson.M {
 	return bson.M{
 		"externalId": 1, "name": 1, "description": 1, "language": 1, "homepage": 1, "license": 1,
-		"metrics.stars": 1, "growth.d1": 1, "growth.d30": 1, "assets": 1,
+		"metrics.stars": 1, "growth.d1": 1, "growth.d7": 1, "growth.d30": 1, "assets": 1,
 		"labels.domain": 1, "labels.type": 1, "labels.shelf": 1, "labels.hasGui": 1,
 		"labels.taglineZh": 1, "labels.taglineEn": 1, "labels.alternatives": 1,
 		"gh.platforms": 1, "gh.releaseAssets": 1, "gh.latestRelease": 1, "gh.pushedAt": 1,
@@ -132,6 +132,7 @@ type App struct {
 	// What the shelf verdict cites and the store does not serve; unexported,
 	// so neither collection stores it.
 	d30      *int
+	d7       *int // the week's gain, for the category overview
 	pushedAt time.Time
 	ranks    *item.Ranks
 }
@@ -183,7 +184,7 @@ func NewApp(s AppSource) (a App, ok bool) {
 	if s.Growth.D1 != nil {
 		a.Growth = int(*s.Growth.D1)
 	}
-	a.d30, a.ranks = intPtr(s.Growth.D30), s.Ranks
+	a.d30, a.d7, a.ranks = intPtr(s.Growth.D30), intPtr(s.Growth.D7), s.Ranks
 	if s.Gh != nil {
 		a.pushedAt = s.Gh.PushedAt
 	}

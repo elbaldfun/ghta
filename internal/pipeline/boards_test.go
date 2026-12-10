@@ -29,6 +29,8 @@ func TestBoardsJob(t *testing.T) {
 	app := gh("al/app", "Go", 800, "apps/system/files")
 	app.Labels.Type, app.Labels.Shelf = "app", "system/files"
 	app.Labels.Alternatives = []item.Alternative{{Name: "Finder", Slug: "finder"}}
+	d7 := 12.0
+	app.Growth.D7 = &d7
 	lib := gh("al/lib", "Go", 900)
 	lib.Labels.Type = "library"
 	for _, it := range []item.Item{a, gone, model, app, lib} {
@@ -91,11 +93,16 @@ func TestBoardsJob(t *testing.T) {
 	if _, err := st.Board(ctx, boards.ShelfVerdictKey("system/files"), &shelfVerdict); err != nil || len(shelfVerdict) != 0 {
 		t.Fatalf("system/files verdict = %+v, %v", shelfVerdict, err)
 	}
+	var ov boards.Overview
+	if _, err := st.Board(ctx, boards.OverviewKey, &ov); err != nil || len(ov.Domains) != 2 || len(ov.Shelves) != 1 ||
+		ov.Shelves[0].Key != "system" || ov.Shelves[0].Count != 1 || len(ov.Shelves[0].Top) != 1 || ov.Shelves[0].Top[0].D7 != 12 {
+		t.Fatalf("overview = %+v, %v", ov, err)
+	}
 	// Every group's developer and topic boards, every pillar, the five
 	// singles, every model board, a best-of and a verdict per shelf, the
-	// alternatives, the shelf counts, and a verdict per tree node.
+	// alternatives, the shelf counts, the overview, and a verdict per tree node.
 	groups := len(boards.Groups([]string{"ai", "apps"}))
-	want := int64(groups*4 + len(boards.Pillars)*2 + 5 + (1+len(huggingface.TaskGroups))*len(boards.ModelSorts) + 2 + 1 + 1 + len(tree.Nodes))
+	want := int64(groups*4 + len(boards.Pillars)*2 + 5 + (1+len(huggingface.TaskGroups))*len(boards.ModelSorts) + 2 + 1 + 1 + 1 + len(tree.Nodes))
 	if n, _ := st.Boards().CountDocuments(ctx, bson.M{}); n != want {
 		t.Fatalf("boards = %d; want %d", n, want)
 	}
