@@ -893,5 +893,30 @@
     "newCount": "오늘 차트에 오른 앱 중 {n}개가 최근 {days}일 안에 출시되었습니다",
     "newOnCharts": "차트 {n}개",
     "newReleased": "{day} 출시"
+  },
+  "catnav": {
+    "label": "분류",
+    "moreAll": "전체 {n}개",
+    "moreSub": "{n}개 더",
+    "filters": "필터",
+    "browse": "분류별 보기",
+    "close": "닫기",
+    "sort": "정렬",
+    "fastest": "이번 주 급상승",
+    "any": "전체",
+    "lang": "언어",
+    "type": "형태",
+    "license": "라이선스",
+    "os": "OS",
+    "overviewTitle": "전체 {n}개 분류",
+    "overviewHint": "프로젝트 수 순 · 최근 7일 급상승 3개 · Esc로 닫기",
+    "hideLists": "목록·튜토리얼 숨기기",
+    "listsHidden": "목록·튜토리얼 숨김",
+    "appsLinkDesc": "바로 설치해 쓰는 소프트웨어, 별도 페이지",
+    "appsLinkGo": "오픈소스 앱으로 →",
+    "shelvesTitle": "전체 {n}개 선반",
+    "shelvesHint": "앱 수 순 · Esc로 닫기",
+    "moreGenres": "{n}개 더",
+    "iosPick": "국가와 차트"
   }
 }

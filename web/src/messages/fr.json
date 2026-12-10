@@ -893,5 +893,30 @@
     "newCount": "{n} apps des classements du jour sont sorties ces {days} derniers jours",
     "newOnCharts": "dans {n} classements",
     "newReleased": "Sortie le {day}"
+  },
+  "catnav": {
+    "label": "Catégories",
+    "moreAll": "Les {n}",
+    "moreSub": "{n} de plus",
+    "filters": "Filtres",
+    "browse": "Parcourir les catégories",
+    "close": "Fermer",
+    "sort": "Tri",
+    "fastest": "Plus rapides cette semaine",
+    "any": "Tous",
+    "lang": "Langage",
+    "type": "Forme",
+    "license": "Licence",
+    "os": "Système",
+    "overviewTitle": "Les {n} catégories",
+    "overviewHint": "Par nombre de projets · les 3 plus fortes hausses sur 7 jours · Échap pour fermer",
+    "hideLists": "Masquer listes et tutoriels",
+    "listsHidden": "listes et tutoriels masqués",
+    "appsLinkDesc": "Des logiciels à installer et utiliser, sur leur propre page",
+    "appsLinkGo": "Voir les apps libres →",
+    "shelvesTitle": "Les {n} rayons",
+    "shelvesHint": "Par nombre d'apps · Échap pour fermer",
+    "moreGenres": "{n} de plus",
+    "iosPick": "Pays et classement"
   }
 }

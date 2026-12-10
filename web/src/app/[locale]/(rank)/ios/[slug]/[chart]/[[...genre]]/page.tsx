@@ -2,14 +2,15 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { PageShell } from '@/components/rank/PageShell';
-import { Dropdown, Segmented } from '@/components/ui';
+import { CategoryNav } from '@/components/catnav/CategoryNav';
+import { StorefrontPicker } from '@/components/ios/StorefrontPicker';
 import { ChartRow } from '@/components/ios/ChartRow';
 import { RememberCountry } from '@/components/ios/RememberCountry';
 import {
   COUNTRY_COOKIE,
   IOS_CHARTS,
   IOS_COUNTRIES,
-  IOS_GENRES,
+  getGenreOrder,
   chartPath,
   countryName,
   getChart,
@@ -58,7 +59,8 @@ export default async function IOSChartPage({ params }: { params: Params }) {
   const { locale } = params;
   setRequestLocale(locale);
   const t = await getTranslations('ios');
-  const res = await getChart(c.country, c.chart, c.genre);
+  const cn = await getTranslations('catnav');
+  const [res, genreOrder] = await Promise.all([getChart(c.country, c.chart, c.genre), getGenreOrder()]);
   const page = res.data;
   const genreName = (g: string) => (g === 'all' ? t('genreAll') : t(`g_${g}` as never));
   const chartName = t(`chart_${c.chart}`);
@@ -66,33 +68,32 @@ export default async function IOSChartPage({ params }: { params: Params }) {
   const heading = c.genre === 'all' ? chartName : `${genreName(c.genre)} · ${chartName}`;
 
   return (
-    <PageShell className="flex flex-col gap-6 pb-12 md:gap-8">
+    <PageShell className="flex flex-col gap-5 pb-12 md:gap-6">
       <RememberCountry name={COUNTRY_COOKIE} country={c.country} />
-      <section className="flex flex-col gap-2 pt-6 md:pt-10">
+      <section className="flex flex-col gap-2 pt-6 md:pt-7">
         <p className="text-sr-caption text-ink-3">
           {t('kicker')} · {country}
         </p>
-        <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
-          <h1 className="font-news text-[32px] font-medium leading-[1.05] tracking-[-0.02em] md:text-[48px]">{heading}</h1>
-          {page && <span className="text-sr-small text-ink-3">{t('updated', { day: page.day })}</span>}
-        </div>
-        <p className="max-w-[760px] text-sr-body text-ink-2">{t('lead')}</p>
-      </section>
-
-      <section className="flex flex-col gap-3 border-y border-rule py-3 lg:flex-row lg:items-center lg:justify-between">
-        <Segmented
-          label={t('countryLabel')}
-          items={IOS_COUNTRIES.map((k) => ({
-            key: k,
-            label: countryName(k, locale),
-            href: chartPath(k, c.chart, c.genre),
-            active: k === c.country,
-          }))}
-        />
-        <div className="flex flex-wrap items-center gap-2">
-          <Segmented
-            label={t('chartLabel')}
-            items={[
+        {/* Country and chart sit at the title's right (design v2); the nav below is genres only. */}
+        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 xl:flex-nowrap">
+          <div className="flex min-w-0 flex-1 basis-[420px] flex-col gap-1.5">
+            <h1 className="font-news text-[32px] font-medium leading-[1.05] tracking-[-0.02em] md:text-[48px]">{heading}</h1>
+            <p className="text-sr-small text-ink-3">
+              {t('lead')}
+              {page && <> · {t('updated', { day: page.day })}</>}
+            </p>
+          </div>
+          <StorefrontPicker
+            countryLabel={t('countryLabel')}
+            chartLabel={t('chartLabel')}
+            close={cn('close')}
+            countries={IOS_COUNTRIES.map((k) => ({
+              key: k,
+              label: countryName(k, locale),
+              href: chartPath(k, c.chart, c.genre),
+              active: k === c.country,
+            }))}
+            charts={[
               ...IOS_CHARTS.map((k) => ({
                 key: k,
                 label: t(`chart_${k}`),
@@ -103,19 +104,29 @@ export default async function IOSChartPage({ params }: { params: Params }) {
               { key: 'new', label: t('chart_new'), href: newPath(c.country) },
             ]}
           />
-          <Dropdown
-            label={genreName(c.genre)}
-            active={c.genre !== 'all'}
-            align="right"
-            items={['all', ...IOS_GENRES].map((g) => ({
-              key: g,
-              label: genreName(g),
-              href: chartPath(c.country, c.chart, g),
-              active: g === c.genre,
-            }))}
-          />
         </div>
       </section>
+
+      {/* Genres in a fixed order (games first, then 30-day chart share), no counts: each is Apple's own top list. */}
+      <CategoryNav
+        text={{
+          label: t('genreLabel'),
+          moreAll: cn('moreAll', { n: '{n}' }),
+          moreSub: cn('moreSub', { n: '{n}' }),
+          filters: cn('filters'),
+          browse: cn('browse'),
+          close: cn('close'),
+          sort: cn('sort'),
+          fastest: cn('fastest'),
+        }}
+        all={{ key: 'all', label: genreName('all'), href: chartPath(c.country, c.chart), active: c.genre === 'all' }}
+        chips={genreOrder.map((g) => ({
+          key: g,
+          label: genreName(g),
+          href: chartPath(c.country, c.chart, g),
+          active: g === c.genre,
+        }))}
+      />
 
       {!page ? (
         <p className="py-10 text-center text-sr-body text-ink-3">{res.error === 'backend HTTP 404' ? t('empty') : t('loadError')}</p>
