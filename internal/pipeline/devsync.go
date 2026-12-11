@@ -25,6 +25,12 @@ const (
 	// (a cohort fetched on the same day, nights without a run) drains over a
 	// few nights instead of holding the runner for most of a day.
 	devMaxPerRun = 4000
+
+	// A run also ends after devMaxRunTime, or after devMaxFailStreak failures
+	// in a row (GitHub or the network down: each request can take its full
+	// timeout, and such failures carry no rate headers to stop on).
+	devMaxRunTime    = 55 * time.Minute
+	devMaxFailStreak = 20
 )
 
 // UserFetcher is the part of the GitHub adapter DevSync needs.
@@ -76,14 +82,17 @@ func (j *DevSync) Run(ctx context.Context) (rep worker.Report, err error) {
 	if len(queue) > j.maxPerRun {
 		queue = queue[:j.maxPerRun]
 	}
-	asked, notFound, rateStop := 0, 0, 0
+	asked, notFound, streak := 0, 0, 0
+	stop := "" // why the run ended early: rate, failures, time
 	defer func() {
 		rep.Note("owners", len(owners))
 		rep.Note("fresh", skipped)
 		rep.Note("due", due)
 		rep.Note("left", due-asked)
 		rep.Note("notFound", notFound)
-		rep.Note("rateStop", rateStop)
+		if stop != "" {
+			rep.Note("stop", stop)
+		}
 	}()
 
 	var buf []domain.Developer
@@ -101,12 +110,22 @@ func (j *DevSync) Run(ctx context.Context) (rep worker.Report, err error) {
 		return err
 	}
 
+	start := j.now()
 	for _, login := range queue {
 		if ctx.Err() != nil {
 			break
 		}
+		if j.now().Sub(start) >= devMaxRunTime {
+			stop = "time"
+			break
+		}
 		u, rate, err := j.gh.FetchUser(ctx, login)
 		asked++
+		if err != nil && !errors.Is(err, github.ErrUserNotFound) {
+			streak++
+		} else {
+			streak = 0
+		}
 		switch {
 		case errors.Is(err, github.ErrUserNotFound):
 			notFound++
@@ -128,12 +147,18 @@ func (j *DevSync) Run(ctx context.Context) (rep worker.Report, err error) {
 				}
 			}
 		}
-		if rateLow(rate, j.rateBuffer) {
-			rateStop = 1
-			j.log.Info("devsync: rate budget low, leaving the rest to the next run",
-				"remaining", rate.Remaining, "left", due-asked)
+		switch {
+		case errors.Is(err, github.ErrRateLimited) || rateLow(rate, j.rateBuffer):
+			stop = "rate"
+		case streak >= devMaxFailStreak:
+			stop = "failures"
+		}
+		if stop != "" {
 			break
 		}
+	}
+	if stop != "" {
+		j.log.Info("devsync: ending the run early, the rest is the next run's", "why", stop, "left", due-asked)
 	}
 	if err := flush(); err != nil {
 		return rep, err

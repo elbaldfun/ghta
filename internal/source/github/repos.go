@@ -75,7 +75,7 @@ func (c *Client) FetchRepo(ctx context.Context, fullName string) (*RepoInfo, Rat
 		if resp.StatusCode == http.StatusForbidden && json.NewDecoder(resp.Body).Decode(&body) == nil && body.Block != nil {
 			return nil, rate, ErrRepoBlocked
 		}
-		return nil, rate, fmt.Errorf("github rate limited fetching %s: status %d", fullName, resp.StatusCode)
+		return nil, rate, fmt.Errorf("%w fetching %s: status %d", ErrRateLimited, fullName, resp.StatusCode)
 	default:
 		return nil, rate, fmt.Errorf("github repo %s: status %d", fullName, resp.StatusCode)
 	}

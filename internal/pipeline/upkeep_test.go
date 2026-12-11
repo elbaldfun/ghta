@@ -3,6 +3,7 @@ package pipeline
 import (
 	"context"
 	"errors"
+	"fmt"
 	"reflect"
 	"testing"
 	"time"
@@ -27,6 +28,7 @@ type fakeGitHub struct {
 	users  map[string]*github.UserProfile
 	broken map[string]bool
 	taken  map[string]bool // taken down by GitHub
+	limit  bool            // every user request answers 403
 	rate   github.RateInfo
 	asked  []string
 }
@@ -47,6 +49,9 @@ func (f *fakeGitHub) FetchRepo(_ context.Context, name string) (*github.RepoInfo
 
 func (f *fakeGitHub) FetchUser(_ context.Context, login string) (*github.UserProfile, github.RateInfo, error) {
 	f.asked = append(f.asked, login)
+	if f.limit {
+		return nil, github.RateInfo{Remaining: -1}, github.ErrRateLimited
+	}
 	if f.broken[login] {
 		return nil, f.rate, errors.New("status 500")
 	}
@@ -375,7 +380,49 @@ func TestDevSyncBounded(t *testing.T) {
 	api.rate = github.RateInfo{Remaining: 50, Reset: now.Add(40 * time.Minute)}
 	job.maxPerRun = devMaxPerRun
 	rep, err = job.Run(ctx)
-	if err != nil || len(api.asked) != 1 || rep.Notes["rateStop"] != 1 || rep.Notes["left"] != 4 || rep.Notes["due"] != 5 {
+	if err != nil || len(api.asked) != 1 || rep.Notes["stop"] != "rate" || rep.Notes["left"] != 4 || rep.Notes["due"] != 5 {
 		t.Fatalf("low budget: asked %v, report %+v, %v", api.asked, rep, err)
+	}
+}
+
+// TestDevSyncEndsEarly checks the stops that do not depend on rate headers:
+// a 403, a run of failures, and the run's time limit.
+func TestDevSyncEndsEarly(t *testing.T) {
+	st := testStore(t)
+	ctx := context.Background()
+	now := time.Date(2026, 12, 11, 6, 0, 0, 0, time.UTC)
+	var docs []any
+	broken := map[string]bool{}
+	for i := 0; i < devMaxFailStreak+10; i++ {
+		o := fmt.Sprintf("u%02d", i)
+		it := gh(o+"/x", "Go", 1)
+		it.Gh = &item.GitHub{Owner: o}
+		docs = append(docs, it)
+		broken[o] = true
+	}
+	if _, err := st.Items().InsertMany(ctx, docs); err != nil {
+		t.Fatal(err)
+	}
+
+	api := &fakeGitHub{limit: true}
+	job := NewDevSync(st, api, 100, nil)
+	job.now = func() time.Time { return now }
+	if rep, _ := job.Run(ctx); len(api.asked) != 1 || rep.Notes["stop"] != "rate" {
+		t.Errorf("403: asked %d, report %+v; want one request and a rate stop", len(api.asked), rep)
+	}
+
+	api = &fakeGitHub{broken: broken}
+	job.gh = api
+	if rep, _ := job.Run(ctx); len(api.asked) != devMaxFailStreak || rep.Notes["stop"] != "failures" {
+		t.Errorf("outage: asked %d, report %+v; want %d requests and a failures stop", len(api.asked), rep, devMaxFailStreak)
+	}
+
+	// Each request takes ten minutes: the run ends at the time limit.
+	api = &fakeGitHub{}
+	job.gh = api
+	clock := now
+	job.now = func() time.Time { clock = clock.Add(10 * time.Minute); return clock }
+	if rep, _ := job.Run(ctx); len(api.asked) == 0 || len(api.asked) > 6 || rep.Notes["stop"] != "time" {
+		t.Errorf("slow run: asked %d, report %+v; want a time stop within an hour", len(api.asked), rep)
 	}
 }
