@@ -956,6 +956,8 @@
     "actTitle": "최근 활동",
     "actPush": "업데이트",
     "actRelease": "릴리스",
-    "actRepo": "생성"
+    "actRepo": "생성",
+    "domainAi": "AI 및 에이전트",
+    "domainAll": "모든 분야"
   }
 }

@@ -956,6 +956,8 @@
     "actTitle": "Letzte Aktivität",
     "actPush": "Aktualisiert:",
     "actRelease": "Release von",
-    "actRepo": "Erstellt:"
+    "actRepo": "Erstellt:",
+    "domainAi": "KI & Agenten",
+    "domainAll": "Alle Bereiche"
   }
 }

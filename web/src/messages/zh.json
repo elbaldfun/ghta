@@ -956,6 +956,8 @@
     "actTitle": "最近在做",
     "actPush": "更新了",
     "actRelease": "发布了新版本",
-    "actRepo": "新建了"
+    "actRepo": "新建了",
+    "domainAi": "AI 与智能体",
+    "domainAll": "全部领域"
   }
 }

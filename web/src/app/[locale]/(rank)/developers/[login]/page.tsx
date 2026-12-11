@@ -21,14 +21,19 @@ const LOGIN = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;
 
 async function load(login: string) {
   if (!LOGIN.test(login)) return null;
-  // Ranks are read from the default (ai) boards; off both, from all domains.
-  const [first, repos] = await Promise.all([getDeveloper(login, 'ai'), getReposByOwner(login, 50)]);
-  const profile =
-    first && first.ranks.rising == null && first.ranks.merit == null ? ((await getDeveloper(login, 'all')) ?? first) : first;
+  // Ranks are read from the all-domains boards, or from the default (ai) ones
+  // when off both; the figures always cover all domains, like the project list.
+  const [inAi, inAll, repos] = await Promise.all([
+    getDeveloper(login, 'ai'),
+    getDeveloper(login, 'all'),
+    getReposByOwner(login, 50),
+  ]);
+  const ranked = (p: typeof inAi) => !!p && (p.ranks.rising != null || p.ranks.merit != null);
+  const profile = (ranked(inAll) || !ranked(inAi) ? inAll : inAi) ?? inAi;
   // An unreachable API is an error page, not a cached "no such developer".
   if (!profile && repos.failed) throw new Error(`developer ${login}: API unavailable`);
   if (!profile && repos.items.length === 0) return null;
-  return { profile, repos };
+  return { profile, whole: inAll?.row ?? null, repos };
 }
 
 export async function generateMetadata({
@@ -69,7 +74,7 @@ export default async function DeveloperPage({ params: { locale, login } }: { par
   setRequestLocale(locale);
   const data = await load(login);
   if (!data) notFound();
-  const { profile, repos } = data;
+  const { profile, whole, repos } = data;
   const [t, r, tree, facets] = await Promise.all([
     getTranslations('devs'),
     getTranslations('rank'),
@@ -81,8 +86,9 @@ export default async function DeveloperPage({ params: { locale, login } }: { par
   const sum = (f: (x: (typeof repos.items)[number]) => number | null) =>
     repos.items.length ? repos.items.reduce((n, x) => n + (f(x) ?? 0), 0) : null;
 
-  // Figures: the developer's board row where they have one, else summed over the tracked repos.
-  const row = profile?.row ?? null;
+  // Figures: the developer's all-domains board row where they have one, else
+  // summed over the tracked repos; either way every domain counts.
+  const row = whole;
   const stats = {
     repos: row?.repoCount ?? repos.total,
     total: row?.totalStars ?? sum((x) => x.stars) ?? 0,
@@ -134,14 +140,14 @@ export default async function DeveloperPage({ params: { locale, login } }: { par
   const rankLine = (b: DeveloperBoard) => {
     const rank = profile?.ranks[b];
     const boardName = b === 'rising' ? r('boardRising') : r('boardMerit');
-    if (!rank) return { label: boardName, value: '—', href: b === 'rising' ? '/developers' : '/developers?board=merit' };
+    // Links go to the board the label names, the default (ai) one only when it says so.
     const q = new URLSearchParams();
     if (b !== 'rising') q.set('board', b);
-    if (profile.domain !== 'ai') q.set('domain', profile.domain);
-    const page = Math.ceil(rank / 50);
+    if (profile?.domain !== 'ai') q.set('domain', profile?.domain ?? 'all');
+    const page = rank ? Math.ceil(rank / 50) : 1;
     if (page > 1) q.set('page', String(page));
     const s = q.toString();
-    return { label: boardName, value: `#${fmtInt(rank)}`, href: s ? `/developers?${s}` : '/developers' };
+    return { label: boardName, value: rank ? `#${fmtInt(rank)}` : '—', href: s ? `/developers?${s}` : '/developers' };
   };
   const ranks = [rankLine('rising'), rankLine('merit')];
   const avatar = profile?.avatarUrl ?? `https://github.com/${login}.png?size=176`;
@@ -196,7 +202,7 @@ export default async function DeveloperPage({ params: { locale, login } }: { par
           { k: t('statTotal'), v: fmtInt(stats.total) },
           { k: t('statRepos'), v: fmtInt(stats.repos) },
           {
-            k: t('statRank'),
+            k: `${t('statRank')} · ${profile?.domain === 'ai' ? t('domainAi') : t('domainAll')}`,
             v: (
               <span className="flex flex-wrap gap-x-3 text-[15px]">
                 {ranks.map((x) => (
