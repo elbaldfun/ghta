@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"go.mongodb.org/mongo-driver/bson"
@@ -223,25 +224,30 @@ func (s *Store) Owners(ctx context.Context) ([]string, error) {
 	return owners, nil
 }
 
-// FreshLogins returns the developers whose profile was fetched at or after
-// since, so a sweep can skip them.
-func (s *Store) FreshLogins(ctx context.Context, since time.Time) (map[string]bool, error) {
-	cur, err := s.Developers().Find(ctx, bson.M{"fetchedAt": bson.M{"$gte": since}},
-		options.Find().SetProjection(bson.M{"login": 1}))
+// DeveloperFetchedAt returns when each stored profile was fetched, keyed by
+// the lower-cased login: GitHub logins are case-insensitive, and a repository
+// may name its owner in another case than the profile does.
+func (s *Store) DeveloperFetchedAt(ctx context.Context) (map[string]time.Time, error) {
+	cur, err := s.Developers().Find(ctx, bson.M{},
+		options.Find().SetProjection(bson.M{"login": 1, "fetchedAt": 1}))
 	if err != nil {
-		return nil, fmt.Errorf("fresh logins: %w", err)
+		return nil, fmt.Errorf("developer fetch times: %w", err)
 	}
 	var rows []struct {
-		Login string `bson:"login"`
+		Login     string    `bson:"login"`
+		FetchedAt time.Time `bson:"fetchedAt"`
 	}
 	if err := cur.All(ctx, &rows); err != nil {
-		return nil, fmt.Errorf("fresh logins: %w", err)
+		return nil, fmt.Errorf("developer fetch times: %w", err)
 	}
-	set := make(map[string]bool, len(rows))
+	out := make(map[string]time.Time, len(rows))
 	for _, r := range rows {
-		set[r.Login] = true
+		k := strings.ToLower(r.Login)
+		if r.FetchedAt.After(out[k]) {
+			out[k] = r.FetchedAt
+		}
 	}
-	return set, nil
+	return out, nil
 }
 
 // UpsertDevelopers writes profiles keyed by login. A profile is authoritative,

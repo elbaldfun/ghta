@@ -3,6 +3,7 @@ package pipeline
 import (
 	"context"
 	"errors"
+	"reflect"
 	"testing"
 	"time"
 
@@ -319,5 +320,62 @@ func TestDevSync(t *testing.T) {
 	api.asked = nil
 	if _, err := job.Run(ctx); err != nil || len(api.asked) != 2 {
 		t.Errorf("second sweep asked for %v, %v; want only d and e", api.asked, err)
+	}
+}
+
+// TestDevSyncBounded checks that a run takes at most maxPerRun accounts,
+// never-fetched then oldest first, and stops instead of waiting when the
+// rate budget runs low.
+func TestDevSyncBounded(t *testing.T) {
+	st := testStore(t)
+	ctx := context.Background()
+	now := time.Date(2026, 12, 11, 6, 0, 0, 0, time.UTC)
+	day := 24 * time.Hour
+
+	var docs []any
+	for _, o := range []string{"old", "older", "new", "fresh", "Cased"} {
+		it := gh(o+"/x", "Go", 1)
+		it.Gh = &item.GitHub{Owner: o}
+		docs = append(docs, it)
+	}
+	if _, err := st.Items().InsertMany(ctx, docs); err != nil {
+		t.Fatal(err)
+	}
+	// "new" was never fetched. "Cased" is stored as "cased" and fresh: the
+	// repository naming its owner in another case must not make it due.
+	if _, err := st.Developers().InsertMany(ctx, []any{
+		bson.M{"login": "old", "fetchedAt": now.Add(-20 * day)},
+		bson.M{"login": "older", "fetchedAt": now.Add(-30 * day)},
+		bson.M{"login": "fresh", "fetchedAt": now.Add(-2 * day)},
+		bson.M{"login": "cased", "fetchedAt": now.Add(-3 * day)},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	users := map[string]*github.UserProfile{}
+	for _, l := range []string{"old", "older", "new"} {
+		users[l] = &github.UserProfile{Login: l, Type: domain.DeveloperUser}
+	}
+
+	api := &fakeGitHub{users: users}
+	job := NewDevSync(st, api, 100, nil)
+	job.now = func() time.Time { return now }
+	job.maxPerRun = 2
+	job.wait = func(context.Context, time.Duration) { t.Error("devsync waited for the rate reset") }
+	rep, err := job.Run(ctx)
+	if err != nil || !reflect.DeepEqual(api.asked, []string{"new", "older"}) ||
+		rep.Notes["due"] != 3 || rep.Notes["left"] != 1 || rep.Notes["fresh"] != 2 || rep.Processed != 2 {
+		t.Fatalf("capped run asked %v, report %+v, %v; want new then older, old left", api.asked, rep, err)
+	}
+
+	// The budget runs out after the first request: the run ends, it does not wait.
+	if _, err := st.Developers().UpdateMany(ctx, bson.M{}, bson.M{"$set": bson.M{"fetchedAt": now.Add(-40 * day)}}); err != nil {
+		t.Fatal(err)
+	}
+	api.asked = nil
+	api.rate = github.RateInfo{Remaining: 50, Reset: now.Add(40 * time.Minute)}
+	job.maxPerRun = devMaxPerRun
+	rep, err = job.Run(ctx)
+	if err != nil || len(api.asked) != 1 || rep.Notes["rateStop"] != 1 || rep.Notes["left"] != 4 || rep.Notes["due"] != 5 {
+		t.Fatalf("low budget: asked %v, report %+v, %v", api.asked, rep, err)
 	}
 }
