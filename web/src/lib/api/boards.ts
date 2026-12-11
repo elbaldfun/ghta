@@ -18,14 +18,69 @@ export interface RankedDeveloper {
   topRepoStars: number;
   growth: number; // recent star gain (rising board)
   score: number;
+  /** The week's star gain over the owner's repos in the domain: the rising order. */
+  growth7?: number;
+  /** The repo with the week's largest gain, and its daily gains over 30 days, oldest first. */
+  hotRepo?: DeveloperRepo;
+  spark?: number[];
+}
+
+/** A developer row's showpiece repo. */
+export interface DeveloperRepo {
+  id: string; // "owner/name"
+  name: string;
+  description?: string;
+  taglineZh?: string;
+  taglineEn?: string;
+  type?: string;
+  domain?: string[];
+  stars: number;
+  d7: number;
+}
+
+export interface OwnerRelease {
+  id: string; // "owner/name"
+  name: string;
+  tag: string;
+  publishedAt: string;
+}
+
+/** GET /v1/developers/{login}. Ranks are 1-based on the domain's two boards. */
+export interface DeveloperProfile {
+  login: string;
+  type?: string;
+  name?: string;
+  bio?: string;
+  company?: string;
+  location?: string;
+  blog?: string;
+  avatarUrl?: string;
+  followers: number;
+  publicRepos?: number;
+  twitterUsername?: string;
+  domain: string;
+  ranks: { rising: number | null; merit: number | null };
+  /** The merit-board row in the domain; null off the board. */
+  row: RankedDeveloper | null;
+  releases: OwnerRelease[];
+}
+
+/** A developer's page in one domain's boards; null on 404 or error. */
+export async function getDeveloper(login: string, domain = 'all'): Promise<DeveloperProfile | null> {
+  const res = await apiGet<{ data: DeveloperProfile }>(
+    `/developers/${encodeURIComponent(login)}?domain=${encodeURIComponent(domain)}`,
+    3600,
+  );
+  if (res.error !== null || !res.data?.data?.login) return null;
+  return res.data.data;
 }
 
 export type DeveloperBoard = 'rising' | 'merit';
 
 /**
- * "Developers to follow". board 'rising' = recent growth of owned repos;
- * 'merit' = log-summed stars across owned repos. domain is a top-level domain
- * or 'all'. Organizations are excluded. Empty on error.
+ * "Developers to follow". board 'rising' = the week's star gain of owned repos
+ * (growth7); 'merit' = log-summed stars across owned repos. domain is a
+ * top-level domain or 'all'. Organizations are excluded. Empty on error.
  */
 export async function getDevelopers(
   board: DeveloperBoard,
