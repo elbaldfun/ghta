@@ -50,7 +50,10 @@ export default async function DevelopersPage({
   const board: DeveloperBoard = searchParams.board === 'merit' ? 'merit' : 'rising';
   const page = Math.max(1, Math.min(BOARD_CAP / PER_PAGE, Math.floor(Number(searchParams.page)) || 1));
   const [tree, facets] = await Promise.all([getCategoryTree(), getFacets()]);
-  const domains = tree.filter((g) => !NO_BOARD.has(g.path) && g.count > 0).sort((a, z) => z.count - a.count);
+  // The default domain leads; the rest by size.
+  const domains = tree
+    .filter((g) => !NO_BOARD.has(g.path) && g.count > 0)
+    .sort((a, z) => Number(z.path === DEFAULT_DOMAIN) - Number(a.path === DEFAULT_DOMAIN) || z.count - a.count);
   const asked = searchParams.domain;
   const domain = asked === ALL || (asked && domains.some((g) => g.path === asked)) ? asked : DEFAULT_DOMAIN;
   const { items, total } = await getDevelopers(board, domain, PER_PAGE, page);
@@ -61,8 +64,13 @@ export default async function DevelopersPage({
   const missing = items.filter((d) => !d.spark?.length && repoOf(d)).map((d) => repoOf(d) as string);
   const trends = missing.length ? await getTrends(missing.slice(0, 60), 31) : {};
 
+  // The backend's "ai" developer board also takes agents (boards.Groups), so it is named for both.
   const label = (g: CategoryNode): string =>
-    !g.path.includes('/') && r.has(`domain_${g.path}`) ? r(`domain_${g.path}` as never) : categoryLabel(g, locale);
+    g.path === 'ai'
+      ? t('domainAi')
+      : !g.path.includes('/') && r.has(`domain_${g.path}`)
+        ? r(`domain_${g.path}` as never)
+        : categoryLabel(g, locale);
   const typeLabel = (key: string) =>
     r.has(`typeFacet.${key}`) ? r(`typeFacet.${key}` as never) : (facets.find((f) => f.key === key)?.name ?? key);
   const kindOf = (type?: string, paths?: string[]) => {

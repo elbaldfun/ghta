@@ -956,6 +956,8 @@
     "actTitle": "Recent activity",
     "actPush": "Pushed to",
     "actRelease": "Released",
-    "actRepo": "Created"
+    "actRepo": "Created",
+    "domainAi": "AI & Agents",
+    "domainAll": "All domains"
   }
 }
