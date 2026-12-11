@@ -956,6 +956,8 @@
     "actTitle": "最近の活動",
     "actPush": "更新",
     "actRelease": "リリース",
-    "actRepo": "作成"
+    "actRepo": "作成",
+    "domainAi": "AI とエージェント",
+    "domainAll": "すべての分野"
   }
 }

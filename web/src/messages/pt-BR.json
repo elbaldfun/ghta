@@ -956,6 +956,8 @@
     "actTitle": "Atividade recente",
     "actPush": "Atualizou",
     "actRelease": "Lançou versão de",
-    "actRepo": "Criou"
+    "actRepo": "Criou",
+    "domainAi": "IA e agentes",
+    "domainAll": "Todos os domínios"
   }
 }
