@@ -21,7 +21,10 @@ const LOGIN = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;
 
 async function load(login: string) {
   if (!LOGIN.test(login)) return null;
-  const [profile, repos] = await Promise.all([getDeveloper(login), getReposByOwner(login, 50)]);
+  // Ranks are read from the default (ai) boards; off both, from all domains.
+  const [first, repos] = await Promise.all([getDeveloper(login, 'ai'), getReposByOwner(login, 50)]);
+  const profile =
+    first && first.ranks.rising == null && first.ranks.merit == null ? ((await getDeveloper(login, 'all')) ?? first) : first;
   // An unreachable API is an error page, not a cached "no such developer".
   if (!profile && repos.failed) throw new Error(`developer ${login}: API unavailable`);
   if (!profile && repos.items.length === 0) return null;
@@ -78,13 +81,13 @@ export default async function DeveloperPage({ params: { locale, login } }: { par
   const sum = (f: (x: (typeof repos.items)[number]) => number | null) =>
     repos.items.length ? repos.items.reduce((n, x) => n + (f(x) ?? 0), 0) : null;
 
-  // Figures: the v2 profile where it has them, else summed over the tracked repos.
+  // Figures: the developer's board row where they have one, else summed over the tracked repos.
+  const row = profile?.row ?? null;
   const stats = {
-    repos: profile?.repoCount ?? repos.total,
-    total: profile?.totalStars ?? sum((x) => x.stars) ?? 0,
-    week: profile?.growth7 ?? sum((x) => x.weeklyIncrease),
-    today: profile?.growthToday ?? sum((x) => x.dailyIncrease),
-    followers: profile?.followers,
+    repos: row?.repoCount ?? repos.total,
+    total: row?.totalStars ?? sum((x) => x.stars) ?? 0,
+    week: row?.growth7 ?? sum((x) => x.weeklyIncrease),
+    today: row?.growth ?? sum((x) => x.dailyIncrease),
   };
 
   const typeLabel = (key: string) =>
@@ -100,18 +103,18 @@ export default async function DeveloperPage({ params: { locale, login } }: { par
 
   // The representative repo: v2's, else the tracked repo gaining most this week.
   const byWeek = [...repos.items].sort((a, z) => (z.weeklyIncrease ?? 0) - (a.weeklyIncrease ?? 0))[0];
-  const hotName = profile?.hotRepo?.fullName ?? byWeek?.fullName;
+  const hr = row?.hotRepo;
+  const hotName = hr?.id ?? byWeek?.fullName;
   const hotCard = repos.items.find((x) => x.fullName === hotName);
   const hot = hotName
     ? {
         fullName: hotName,
-        tagline: profile?.hotRepo ? taglineOf(profile.hotRepo) : hotCard ? taglineOf(hotCard) : '',
-        kind: profile?.hotRepo ? kindOf(profile.hotRepo.type, profile.hotRepo.domain) : kindOf(hotCard?.type, hotCard?.categoryPath),
-        stars: profile?.hotRepo?.stars ?? hotCard?.stars ?? 0,
-        week: profile?.hotRepo?.growth?.d7 ?? hotCard?.weeklyIncrease ?? null,
-        month: profile?.hotRepo?.growth?.d30 ?? hotCard?.monthlyIncrease ?? null,
-        today: profile?.hotRepo?.growth?.d1 ?? hotCard?.dailyIncrease ?? null,
-        spark: profile?.hotRepo?.spark ?? [],
+        tagline: hr ? taglineOf(hr) : hotCard ? taglineOf(hotCard) : '',
+        kind: hr ? kindOf(hr.type, hr.domain) : kindOf(hotCard?.type, hotCard?.categoryPath),
+        stars: hr?.stars ?? hotCard?.stars ?? 0,
+        week: hr?.d7 ?? hotCard?.weeklyIncrease ?? null,
+        month: hotCard?.monthlyIncrease ?? null,
+        spark: row?.spark ?? [],
       }
     : null;
   if (hot && hot.spark.length === 0) {
@@ -119,32 +122,26 @@ export default async function DeveloperPage({ params: { locale, login } }: { par
     hot.spark = dailySeries(tr[hot.fullName]).slice(-30);
   }
 
-  // Recent activity: v2's feed, else the repos pushed to most recently.
-  const activity =
-    profile?.activity?.length
-      ? profile.activity.slice(0, 10).map((a) => ({
-          at: a.at,
-          repo: a.repo,
-          text: a.text || (a.kind === 'release' ? t('actRelease') : a.kind === 'repo' ? t('actRepo') : t('actPush')),
-        }))
-      : [...repos.items]
-          .filter((x) => x.pushedAt)
-          .sort((a, z) => z.pushedAt.localeCompare(a.pushedAt))
-          .slice(0, 8)
-          .map((x) => ({ at: x.pushedAt, repo: x.fullName, text: t('actPush') }));
+  // Recent activity: the latest releases, then the repos pushed to most recently.
+  const activity = [
+    ...(profile?.releases ?? []).map((x) => ({ at: x.publishedAt, repo: x.id, text: t('actRelease'), tag: x.tag })),
+    ...repos.items.filter((x) => x.pushedAt).map((x) => ({ at: x.pushedAt, repo: x.fullName, text: t('actPush'), tag: '' })),
+  ]
+    .sort((a, z) => z.at.localeCompare(a.at))
+    .slice(0, 8);
   const day = (iso: string) => (iso ? iso.slice(0, 10) : '');
 
   const rankLine = (b: DeveloperBoard) => {
-    const rk = profile?.ranks?.[b];
+    const rank = profile?.ranks[b];
     const boardName = b === 'rising' ? r('boardRising') : r('boardMerit');
-    if (!rk) return { label: boardName, value: '—', href: b === 'rising' ? '/developers' : '/developers?board=merit' };
+    if (!rank) return { label: boardName, value: '—', href: b === 'rising' ? '/developers' : '/developers?board=merit' };
     const q = new URLSearchParams();
     if (b !== 'rising') q.set('board', b);
-    if (rk.domain && rk.domain !== 'ai') q.set('domain', rk.domain);
-    const page = Math.ceil(rk.rank / 50);
+    if (profile.domain !== 'ai') q.set('domain', profile.domain);
+    const page = Math.ceil(rank / 50);
     if (page > 1) q.set('page', String(page));
     const s = q.toString();
-    return { label: boardName, value: `#${fmtInt(rk.rank)}`, href: s ? `/developers?${s}` : '/developers' };
+    return { label: boardName, value: `#${fmtInt(rank)}`, href: s ? `/developers?${s}` : '/developers' };
   };
   const ranks = [rankLine('rising'), rankLine('merit')];
   const avatar = profile?.avatarUrl ?? `https://github.com/${login}.png?size=176`;
@@ -223,7 +220,7 @@ export default async function DeveloperPage({ params: { locale, login } }: { par
 
       {hot && (
         <section className="flex flex-col gap-3">
-          <SectionHead title={t('featTitle')} note={profile?.hotRepo ? t('featNote') : t('featNoteFallback')} />
+          <SectionHead title={t('featTitle')} note={row?.hotRepo ? t('featNote') : t('featNoteFallback')} />
           <div className="grid grid-cols-1 items-center gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,420px)] md:gap-7">
             <div className="min-w-0">
               <Link href={`/repo/${hot.fullName}`} className="block break-words text-[20px] font-semibold hover:underline">
@@ -325,11 +322,10 @@ export default async function DeveloperPage({ params: { locale, login } }: { par
                 </time>
                 <span className="min-w-0 break-words">
                   {a.text}{' '}
-                  {a.repo && (
-                    <Link href={`/repo/${a.repo}`} className="font-semibold hover:underline">
-                      {a.repo.split('/')[1] ?? a.repo}
-                    </Link>
-                  )}
+                  <Link href={`/repo/${a.repo}`} className="font-semibold hover:underline">
+                    {a.repo.split('/')[1] ?? a.repo}
+                  </Link>
+                  {a.tag && <span className="ml-1.5 font-mono text-[12px] text-ink-3">{a.tag}</span>}
                 </span>
               </li>
             ))}
