@@ -140,14 +140,14 @@ export default async function DeveloperPage({ params: { locale, login } }: { par
   const rankLine = (b: DeveloperBoard) => {
     const rank = profile?.ranks[b];
     const boardName = b === 'rising' ? r('boardRising') : r('boardMerit');
-    if (!rank) return { label: boardName, value: '—', href: b === 'rising' ? '/developers' : '/developers?board=merit' };
+    // Links go to the board the label names, the default (ai) one only when it says so.
     const q = new URLSearchParams();
     if (b !== 'rising') q.set('board', b);
-    if (profile.domain !== 'ai') q.set('domain', profile.domain);
-    const page = Math.ceil(rank / 50);
+    if (profile?.domain !== 'ai') q.set('domain', profile?.domain ?? 'all');
+    const page = rank ? Math.ceil(rank / 50) : 1;
     if (page > 1) q.set('page', String(page));
     const s = q.toString();
-    return { label: boardName, value: `#${fmtInt(rank)}`, href: s ? `/developers?${s}` : '/developers' };
+    return { label: boardName, value: rank ? `#${fmtInt(rank)}` : '—', href: s ? `/developers?${s}` : '/developers' };
   };
   const ranks = [rankLine('rising'), rankLine('merit')];
   const avatar = profile?.avatarUrl ?? `https://github.com/${login}.png?size=176`;
