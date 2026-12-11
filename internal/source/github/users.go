@@ -17,6 +17,10 @@ const restBase = "https://api.github.com"
 // which the sweep skips rather than treating as a hard failure.
 var ErrUserNotFound = errors.New("github user not found")
 
+// ErrRateLimited is a 403 or 429 answer from the REST API: the primary or
+// secondary rate limit. Every further request fails the same way for a while.
+var ErrRateLimited = errors.New("github rate limited")
+
 // UserProfile is the subset of GitHub's /users/{login} REST response we store.
 // `type` is "User" or "Organization"; `twitter_username` is the account's own
 // self-declared X handle (empty when not set).
@@ -74,7 +78,7 @@ func (c *Client) FetchUser(ctx context.Context, login string) (*UserProfile, Rat
 	case http.StatusNotFound:
 		return nil, rate, ErrUserNotFound
 	case http.StatusForbidden, http.StatusTooManyRequests:
-		return nil, rate, fmt.Errorf("github rate limited fetching %s: status %d", login, resp.StatusCode)
+		return nil, rate, fmt.Errorf("%w fetching %s: status %d", ErrRateLimited, login, resp.StatusCode)
 	default:
 		return nil, rate, fmt.Errorf("github user %s: status %d", login, resp.StatusCode)
 	}
