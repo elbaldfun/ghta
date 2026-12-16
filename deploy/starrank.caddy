@@ -20,6 +20,13 @@ starrank.dev {
 		X-Content-Type-Options "nosniff"
 	}
 
+	# Tencent Cloud 43.172.0.0/15: automated browsers that ran the GA tag and
+	# crawled ~25% of all requests on 2026-12-16 (one Mac Chrome 135 UA, mostly
+	# no Accept-Language, every visit a new one-page session). Refused before
+	# they reach the app.
+	@scrapers remote_ip 43.172.0.0/15
+	respond @scrapers "Forbidden" 403
+
 	reverse_proxy ghta-web:3000
 
 	# Access log goes to a rolled file on the caddy_data volume, not stdout:
@@ -51,6 +58,10 @@ api.starrank.dev {
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		X-Content-Type-Options "nosniff"
 	}
+
+	# Same Tencent Cloud range as starrank.dev above.
+	@scrapers remote_ip 43.172.0.0/15
+	respond @scrapers "Forbidden" 403
 
 	reverse_proxy ghta-api:3000
 
