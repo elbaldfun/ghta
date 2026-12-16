@@ -331,6 +331,38 @@ function slugify(text: string, used: Set<string>): string {
   return slug;
 }
 
+const ABSOLUTE = /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i;
+
+/**
+ * Resolvers for a README's relative URLs. The README is shown at
+ * /{locale}/repo/{owner}/{name}, where the browser would read `docs/x.md` as
+ * /{locale}/repo/{owner}/docs/x.md: a page that does not exist, which crawlers
+ * followed by the thousand. Links go to the file on GitHub, images to its raw
+ * copy, both at the default branch; a leading slash means the repo root, as on
+ * GitHub. Anchors and absolute URLs are left alone.
+ */
+export function readmeUrls(owner: string, name: string) {
+  const repo = `${encodeURIComponent(owner)}/${encodeURIComponent(name)}`;
+  const resolve = (url: string, root: string, base: string) => {
+    const u = url.trim();
+    if (!u || u.startsWith('#') || ABSOLUTE.test(u)) return u;
+    try {
+      const out = new URL(u.replace(/^\/+/, ''), base).href;
+      // "../../issues" is a common way to reach the repo's own pages and stays
+      // inside it; anything climbing further lands on the repo instead.
+      return out.startsWith(root) ? out : root;
+    } catch {
+      return root;
+    }
+  };
+  const gh = `https://github.com/${repo}/`;
+  const raw = `https://raw.githubusercontent.com/${repo}/`;
+  return {
+    href: (url: string) => resolve(url, gh, `${gh}blob/HEAD/`),
+    src: (url: string) => resolve(url, raw, `${raw}HEAD/`),
+  };
+}
+
 /**
  * The README, fetched on its own, rendered and sanitized server-side, plus an
  * outline for the sidebar.
@@ -344,7 +376,20 @@ export async function getReadme(owner: string, name: string): Promise<Readme | n
   const md = res.error === null ? (res.data.data?.markdown ?? '') : '';
   if (!md.trim()) return null;
   const rendered = await marked.parse(md, { gfm: true });
+  const { href, src } = readmeUrls(owner, name);
   const clean = sanitizeHtml(rendered, {
+    transformTags: {
+      a: (tagName, attribs) => {
+        const out = { ...attribs };
+        if (out.href != null) {
+          out.href = href(out.href);
+          // In-page anchors stay; every other link leaves the site.
+          if (!out.href.startsWith('#')) out.rel = 'nofollow ugc noopener';
+        }
+        return { tagName, attribs: out };
+      },
+      img: (tagName, attribs) => ({ tagName, attribs: attribs.src != null ? { ...attribs, src: src(attribs.src) } : attribs }),
+    },
     allowedTags: sanitizeHtml.defaults.allowedTags.concat(['img', 'details', 'summary', 'ins', 'del']),
     allowedAttributes: {
       ...sanitizeHtml.defaults.allowedAttributes,
