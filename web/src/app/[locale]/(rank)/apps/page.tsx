@@ -1,6 +1,7 @@
 import { DEV_SHELVES, shelfLabelKey } from '@/lib/shelves';
 import type { Metadata } from 'next';
-import { getTranslations, setRequestLocale } from 'next-intl/server';
+import { getTranslations } from 'next-intl/server';
+import { enterLocale } from '@/i18n/locale';
 import { Link } from '@/i18n/navigation';
 import { getApps, getOverview, getShelfCounts, type AppKind, type AppSort, type OS } from '@/lib/data';
 import { Pagination } from '@/components/rank/Pagination';
@@ -85,7 +86,7 @@ export default async function AppsPage({
   params: { locale: string };
   searchParams: { os?: string; kind?: string; shelf?: string; sort?: string; page?: string };
 }) {
-  setRequestLocale(locale);
+  enterLocale(locale);
   const t = await getTranslations('appsPage');
   const tr = await getTranslations('rank');
   const ti = await getTranslations('ios');

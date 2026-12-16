@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation';
-import { setRequestLocale } from 'next-intl/server';
+import { enterLocale } from '@/i18n/locale';
 import { getRepo, getStarHistory } from '@/lib/data';
 import { artifactOf, formatCompact, installCmd, langColor } from '@/lib/rank-data';
 import { GrowthChart } from '@/components/rank/GrowthChart';
@@ -24,7 +24,7 @@ export default async function RepoCardPage({
   params: Params;
   searchParams: { growth?: string; tag?: string };
 }) {
-  setRequestLocale(params.locale);
+  enterLocale(params.locale);
 
   const res = await getRepo(params.owner, params.name);
   if (res.error !== null) notFound();

@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { notFound, permanentRedirect } from 'next/navigation';
-import { getTranslations, setRequestLocale } from 'next-intl/server';
+import { getTranslations } from 'next-intl/server';
+import { enterLocale } from '@/i18n/locale';
 import { Link } from '@/i18n/navigation';
 import {
   categoryLabel,
@@ -98,7 +99,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 }
 
 export default async function RepoDetailPage({ params }: { params: Params }) {
-  setRequestLocale(params.locale);
+  enterLocale(params.locale);
   const t = await getTranslations('rank');
   const d = await getTranslations('repoPage');
   const locale = params.locale;

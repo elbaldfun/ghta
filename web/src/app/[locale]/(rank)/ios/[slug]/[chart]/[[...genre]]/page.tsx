@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { getTranslations, setRequestLocale } from 'next-intl/server';
+import { getTranslations } from 'next-intl/server';
+import { enterLocale } from '@/i18n/locale';
 import { PageShell } from '@/components/rank/PageShell';
 import { CategoryNav } from '@/components/catnav/CategoryNav';
 import { StorefrontPicker } from '@/components/ios/StorefrontPicker';
@@ -57,7 +58,7 @@ export default async function IOSChartPage({ params }: { params: Params }) {
   const c = chartOf(params);
   if (!c) notFound();
   const { locale } = params;
-  setRequestLocale(locale);
+  enterLocale(locale);
   const t = await getTranslations('ios');
   const cn = await getTranslations('catnav');
   const [res, genreOrder] = await Promise.all([getChart(c.country, c.chart, c.genre), getGenreOrder()]);

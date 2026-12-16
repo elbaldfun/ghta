@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { getTranslations, setRequestLocale } from 'next-intl/server';
+import { getTranslations } from 'next-intl/server';
+import { enterLocale } from '@/i18n/locale';
 import { Link } from '@/i18n/navigation';
 import { getBestOfPage } from '@/lib/data';
 import { PageShell } from '@/components/rank/PageShell';
@@ -49,7 +50,7 @@ export default async function BestOfPage({
 }) {
   const shelf = shelfOf(params);
   if (!shelf) notFound();
-  setRequestLocale(params.locale);
+  enterLocale(params.locale);
   const t = await getTranslations('rank');
   const a = await getTranslations('appsPage');
 

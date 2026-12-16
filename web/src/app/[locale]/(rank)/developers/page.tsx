@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
-import { getTranslations, setRequestLocale } from 'next-intl/server';
+import { getTranslations } from 'next-intl/server';
+import { enterLocale } from '@/i18n/locale';
 import {
   categoryLabel,
   findCategory,
@@ -44,7 +45,7 @@ export default async function DevelopersPage({
   params: { locale: string };
   searchParams: { board?: string; domain?: string; page?: string };
 }) {
-  setRequestLocale(locale);
+  enterLocale(locale);
   const [t, r, cn] = await Promise.all([getTranslations('devs'), getTranslations('rank'), getTranslations('catnav')]);
 
   const board: DeveloperBoard = searchParams.board === 'merit' ? 'merit' : 'rising';

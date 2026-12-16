@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { setRequestLocale } from 'next-intl/server';
+import { enterLocale } from '@/i18n/locale';
 import { findCategory, getCategoryTree } from '@/lib/data';
 import { boardFilters, type BoardQuery } from '@/lib/board-url';
 import { boardMetadata, redirectToCanonical } from '@/components/rank/GithubBoard';
@@ -13,7 +13,7 @@ export async function generateMetadata({ params: { locale, path } }: { params: P
 }
 
 export default async function CategoryPage({ params: { locale, path }, searchParams }: { params: Params; searchParams: BoardQuery }) {
-  setRequestLocale(locale);
+  enterLocale(locale);
   const category = path.join('/');
   // An unknown path is a 404, unless the tree could not be loaded at all.
   const tree = await getCategoryTree();

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
-import { getTranslations, setRequestLocale } from 'next-intl/server';
+import { getTranslations } from 'next-intl/server';
+import { enterLocale } from '@/i18n/locale';
 import { Link } from '@/i18n/navigation';
 import {
   categoryLabel,
@@ -77,7 +78,7 @@ export default async function AiPage({
   params: { locale: string };
   searchParams: { eco?: string };
 }) {
-  setRequestLocale(locale);
+  enterLocale(locale);
   const t = await getTranslations('aiPage');
   const pillar: Pillar = PILLARS.includes(searchParams.eco as Pillar) ? (searchParams.eco as Pillar) : 'skill';
 

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
-import { getTranslations, setRequestLocale } from 'next-intl/server';
+import { getTranslations } from 'next-intl/server';
+import { enterLocale } from '@/i18n/locale';
 import { PageShell } from '@/components/rank/PageShell';
 import { alternatesFor } from '@/lib/seo';
 
@@ -21,7 +22,7 @@ export default async function PrivacyPage({
 }: {
   params: { locale: string };
 }) {
-  setRequestLocale(locale);
+  enterLocale(locale);
   const t = await getTranslations('privacy');
 
   return (

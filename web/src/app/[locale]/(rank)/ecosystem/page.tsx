@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
-import { getTranslations, setRequestLocale } from 'next-intl/server';
+import { getTranslations } from 'next-intl/server';
+import { enterLocale } from '@/i18n/locale';
 import { Link } from '@/i18n/navigation';
 import { getEcosystem, getTrends, type EcoPillar, type EcoSort } from '@/lib/data';
 import { RankTable } from '@/components/rank/RankTable';
@@ -30,7 +31,7 @@ export default async function EcosystemPage({
   params: { locale: string };
   searchParams: { pillar?: string; sort?: string; page?: string };
 }) {
-  setRequestLocale(locale);
+  enterLocale(locale);
   const t = await getTranslations('rank');
 
   const pillar: EcoPillar = PILLARS.includes(searchParams.pillar as EcoPillar)
