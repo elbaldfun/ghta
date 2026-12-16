@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { getTranslations, setRequestLocale } from 'next-intl/server';
+import { getTranslations } from 'next-intl/server';
+import { enterLocale } from '@/i18n/locale';
 import { PageShell } from '@/components/rank/PageShell';
 import { Segmented } from '@/components/ui';
 import { NewRow } from '@/components/ios/NewRow';
@@ -28,7 +29,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 export default async function IOSNewPage({ params }: { params: Params }) {
   const { locale, slug } = params;
   if (!isCountry(slug)) notFound();
-  setRequestLocale(locale);
+  enterLocale(locale);
   const t = await getTranslations('ios');
   const res = await getNew(slug);
   const page = res.data;

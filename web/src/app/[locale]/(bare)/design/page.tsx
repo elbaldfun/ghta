@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { setRequestLocale } from 'next-intl/server';
+import { enterLocale } from '@/i18n/locale';
 import {
   DailyBars,
   Delta,
@@ -46,7 +46,7 @@ export default function DesignGalleryPage({
   searchParams: { sort?: string };
 }) {
   if (process.env.NODE_ENV === 'production') notFound();
-  setRequestLocale(params.locale);
+  enterLocale(params.locale);
   const sort = searchParams.sort ?? 'daily';
 
   return (

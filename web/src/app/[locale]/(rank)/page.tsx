@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { permanentRedirect } from 'next/navigation';
-import { getTranslations, setRequestLocale } from 'next-intl/server';
+import { getTranslations } from 'next-intl/server';
+import { enterLocale } from '@/i18n/locale';
 import { Link } from '@/i18n/navigation';
 import {
   categoryLabel,
@@ -74,7 +75,7 @@ export default async function Today({
   params: { locale: string };
   searchParams: BoardQuery;
 }) {
-  setRequestLocale(locale);
+  enterLocale(locale);
   // Filtered views used to live here as query parameters; they have their own
   // pages under /github now.
   if (Object.values(searchParams).some(Boolean)) {

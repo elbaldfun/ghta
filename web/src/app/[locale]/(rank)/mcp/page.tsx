@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
-import { getTranslations, setRequestLocale } from 'next-intl/server';
+import { getTranslations } from 'next-intl/server';
+import { enterLocale } from '@/i18n/locale';
 import { PageShell } from '@/components/rank/PageShell';
 import { CopyCommand } from '@/components/rank/CopyCommand';
 import { alternatesFor } from '@/lib/seo';
@@ -18,7 +19,7 @@ export async function generateMetadata({ params: { locale } }: { params: { local
 }
 
 export default async function McpPage({ params: { locale } }: { params: { locale: string } }) {
-  setRequestLocale(locale);
+  enterLocale(locale);
   const t = await getTranslations('mcp');
 
   return (

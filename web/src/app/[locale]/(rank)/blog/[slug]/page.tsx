@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { getTranslations, setRequestLocale } from 'next-intl/server';
+import { getTranslations } from 'next-intl/server';
+import { enterLocale } from '@/i18n/locale';
 import { Link } from '@/i18n/navigation';
 import { getPost, renderPostBody } from '@/lib/blog';
 import { DataBlock } from '@/components/blog/DataBlock';
@@ -35,7 +36,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 }
 
 export default async function BlogPost({ params }: { params: Params }) {
-  setRequestLocale(params.locale);
+  enterLocale(params.locale);
   const t = await getTranslations('blog');
 
   const post = await getPost(params.locale, params.slug);

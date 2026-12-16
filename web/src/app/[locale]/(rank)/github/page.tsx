@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { setRequestLocale } from 'next-intl/server';
+import { enterLocale } from '@/i18n/locale';
 import { boardFilters, type BoardQuery } from '@/lib/board-url';
 import { boardMetadata, redirectToCanonical } from '@/components/rank/GithubBoard';
 import { GithubList } from '@/components/rank/GithubList';
@@ -15,7 +15,7 @@ export default async function GithubPage({
   params: { locale: string };
   searchParams: BoardQuery;
 }) {
-  setRequestLocale(locale);
+  enterLocale(locale);
   const filters = boardFilters({}, searchParams);
   redirectToCanonical(locale, '/github', filters);
   return <GithubList locale={locale} filters={filters} />;

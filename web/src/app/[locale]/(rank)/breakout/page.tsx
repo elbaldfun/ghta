@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
-import { getTranslations, setRequestLocale } from 'next-intl/server';
+import { getTranslations } from 'next-intl/server';
+import { enterLocale } from '@/i18n/locale';
 import { getHot, type HotWindow } from '@/lib/data';
 import { BreakoutBoard } from '@/components/rank/BreakoutBoard';
 import { PageShell } from '@/components/rank/PageShell';
@@ -28,7 +29,7 @@ export default async function BreakoutPage({
   params: { locale: string };
   searchParams: { since?: string };
 }) {
-  setRequestLocale(locale);
+  enterLocale(locale);
   const t = await getTranslations('rank');
 
   const initial: HotWindow = WINDOWS.includes(searchParams.since as HotWindow)

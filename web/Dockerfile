@@ -33,7 +33,13 @@ RUN npm run build
 # ---- run ----
 FROM node:22-alpine
 WORKDIR /app
+# Node sizes its heap from the cgroup limit: in the 512m container that is
+# ~259 MiB, half the container, and the process died with "heap out of memory"
+# while the container still had room. 384 MiB leaves ~128 MiB for new space,
+# code, buffers and native memory. Keep it about 3/4 of mem_limit in
+# deploy/docker-compose.yml if that changes.
 ENV NODE_ENV=production \
+    NODE_OPTIONS=--max-old-space-size=384 \
     PORT=3000 \
     HOSTNAME=0.0.0.0 \
     NEXT_TELEMETRY_DISABLED=1

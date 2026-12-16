@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
-import { getTranslations, setRequestLocale } from 'next-intl/server';
+import { getTranslations } from 'next-intl/server';
+import { enterLocale } from '@/i18n/locale';
 import { Link } from '@/i18n/navigation';
 import { PageShell } from '@/components/rank/PageShell';
 import { RankMove } from '@/components/rank/RankMove';
@@ -59,7 +60,7 @@ export default async function IOSSlugPage({ params }: { params: Params }) {
   if (isCountry(slug)) redirect(`/${locale}${chartPath(slug, 'free')}`);
   const id = trackIdOf(slug);
   if (!id) notFound();
-  setRequestLocale(locale);
+  enterLocale(locale);
 
   const [res, history, t] = await Promise.all([getIOSApp(id), getIOSHistory(id), getTranslations('ios')]);
   if (res.error !== null) notFound();

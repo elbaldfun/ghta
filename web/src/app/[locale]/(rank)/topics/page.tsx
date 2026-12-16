@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
-import { getTranslations, setRequestLocale } from 'next-intl/server';
+import { getTranslations } from 'next-intl/server';
+import { enterLocale } from '@/i18n/locale';
 import { Link } from '@/i18n/navigation';
 import { getTopics, type TopicSort } from '@/lib/data';
 import { ErrorState } from '@/components/rank/ErrorState';
@@ -25,7 +26,7 @@ export default async function TopicsPage({
   params: { locale: string };
   searchParams: { sort?: string };
 }) {
-  setRequestLocale(locale);
+  enterLocale(locale);
   const t = await getTranslations('rank');
 
   const sort: TopicSort = searchParams.sort === 'popular' ? 'popular' : 'hot';
