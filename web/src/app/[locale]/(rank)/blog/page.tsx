@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
-import { getTranslations, setRequestLocale } from 'next-intl/server';
+import { getTranslations } from 'next-intl/server';
+import { enterLocale } from '@/i18n/locale';
 import { Link } from '@/i18n/navigation';
 import { listPosts } from '@/lib/blog';
 import { PageShell } from '@/components/rank/PageShell';
@@ -19,7 +20,7 @@ export default async function BlogIndex({
 }: {
   params: { locale: string };
 }) {
-  setRequestLocale(locale);
+  enterLocale(locale);
   const t = await getTranslations('blog');
   const posts = await listPosts(locale);
 

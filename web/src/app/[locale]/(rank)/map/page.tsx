@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
-import { getTranslations, setRequestLocale } from 'next-intl/server';
+import { getTranslations } from 'next-intl/server';
+import { enterLocale } from '@/i18n/locale';
 import { Link } from '@/i18n/navigation';
 import { getEcosystem, getHeatmap, getTrends } from '@/lib/data';
 import { formatCompact } from '@/lib/rank-data';
@@ -30,7 +31,7 @@ export default async function MapPage({
   params: { locale: string };
   searchParams: { sort?: string };
 }) {
-  setRequestLocale(locale);
+  enterLocale(locale);
   const t = await getTranslations('rank');
 
   const sort = searchParams.sort === 'stars' || searchParams.sort === 'rel' ? searchParams.sort : 'velocity';

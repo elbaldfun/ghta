@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { getTranslations, setRequestLocale } from 'next-intl/server';
+import { getTranslations } from 'next-intl/server';
+import { enterLocale } from '@/i18n/locale';
 import { Link } from '@/i18n/navigation';
 import {
   categoryLabel,
@@ -71,7 +72,7 @@ function SectionHead({ title, note }: { title: string; note?: string }) {
 }
 
 export default async function DeveloperPage({ params: { locale, login } }: { params: { locale: string; login: string } }) {
-  setRequestLocale(locale);
+  enterLocale(locale);
   const data = await load(login);
   if (!data) notFound();
   const { profile, whole, repos } = data;

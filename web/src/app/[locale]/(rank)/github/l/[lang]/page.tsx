@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { setRequestLocale } from 'next-intl/server';
+import { enterLocale } from '@/i18n/locale';
 import { boardFilters, langFromSlug, langSlug, type BoardQuery } from '@/lib/board-url';
 import { boardMetadata, redirectToCanonical } from '@/components/rank/GithubBoard';
 import { GithubList } from '@/components/rank/GithubList';
@@ -13,7 +13,7 @@ export async function generateMetadata({ params: { locale, lang } }: { params: P
 }
 
 export default async function LanguagePage({ params: { locale, lang }, searchParams }: { params: Params; searchParams: BoardQuery }) {
-  setRequestLocale(locale);
+  enterLocale(locale);
   const name = langFromSlug(lang);
   if (!name) notFound();
   const filters = boardFilters({ lang: name }, searchParams);

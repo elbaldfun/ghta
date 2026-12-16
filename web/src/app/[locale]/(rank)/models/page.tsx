@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
-import { getTranslations, setRequestLocale } from 'next-intl/server';
+import { getTranslations } from 'next-intl/server';
+import { enterLocale } from '@/i18n/locale';
 import { Link } from '@/i18n/navigation';
 import { getModels, type ModelItem, type ModelSort, type ModelTask } from '@/lib/data';
 import { fmtParams } from '@/lib/front-page';
@@ -50,7 +51,7 @@ export default async function ModelsPage({
   params: { locale: string };
   searchParams: { task?: string; sort?: string; page?: string };
 }) {
-  setRequestLocale(locale);
+  enterLocale(locale);
   const t = await getTranslations('modelsPage');
   const now = Date.now();
 

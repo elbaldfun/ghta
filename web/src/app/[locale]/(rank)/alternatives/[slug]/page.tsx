@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
-import { getTranslations, setRequestLocale } from 'next-intl/server';
+import { getTranslations } from 'next-intl/server';
+import { enterLocale } from '@/i18n/locale';
 import { Link } from '@/i18n/navigation';
 import { getAppsByAlternative } from '@/lib/data';
 import { AppCard } from '@/components/rank/AppCard';
@@ -28,7 +29,7 @@ export default async function AlternativePage({
 }: {
   params: { locale: string; slug: string };
 }) {
-  setRequestLocale(locale);
+  enterLocale(locale);
   const t = await getTranslations('rank');
   const { items, name } = await getAppsByAlternative(slug);
 
