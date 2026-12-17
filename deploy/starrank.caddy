@@ -27,6 +27,26 @@ starrank.dev {
 	@scrapers remote_ip 43.172.0.0/15
 	respond @scrapers "Forbidden" 403
 
+	# Headless Chrome pool on Chinese residential IPs (2026-12-17: ~28% of all
+	# requests, mostly 05:00–07:00 Beijing time). Real Chrome sends
+	# "zh-CN,zh;q=0.9…"; this pool sends the bare value and never keeps cookies.
+	# WeChat's in-app browser sends the bare value too, so it is let through.
+	@zhcn_pool {
+		header Accept-Language zh-CN
+		not header Cookie *
+		not header User-Agent *MicroMessenger*
+	}
+	respond @zhcn_pool "Forbidden" 403
+
+	# Proxy pool that claims Mac Chrome 135 but sends no Accept-Language and an
+	# odd Want-Digest header (2026-12-16/17: 18–23%, later ~5% of requests).
+	@mac135_pool {
+		header User-Agent *Chrome/135.0.0.0*
+		header Want-Digest *
+		not header Accept-Language *
+	}
+	respond @mac135_pool "Forbidden" 403
+
 	reverse_proxy ghta-web:3000
 
 	# Access log goes to a rolled file on the caddy_data volume, not stdout:
