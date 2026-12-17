@@ -47,6 +47,18 @@ starrank.dev {
 	}
 	respond @mac135_pool "Forbidden" 403
 
+	# Chrome-claiming pool on Chinese residential IPs that never sends
+	# Sec-Fetch-* (2026-12-17 07–09 UTC: ~47% of requests, p95 up to 17s).
+	# Real Chrome sends Sec-Fetch-Mode on every HTTPS request; this pool sends
+	# Sec-Ch-Ua without it, spreads Chrome 121–154 evenly, makes a median of
+	# one request per IP and always uses this exact Accept-Language.
+	@nosecfetch_pool {
+		header_regexp User-Agent "Windows NT.*Chrome/"
+		header Accept-Language "zh-CN,zh;q=0.9,en;q=0.8"
+		not header Sec-Fetch-Mode *
+	}
+	respond @nosecfetch_pool "Forbidden" 403
+
 	reverse_proxy ghta-web:3000
 
 	# Access log goes to a rolled file on the caddy_data volume, not stdout:
