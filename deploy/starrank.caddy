@@ -76,6 +76,15 @@ starrank.dev {
 	}
 	respond @nosecfetch_pool "Forbidden" 403
 
+	# Self-identified crawlers of no use to the site (owner's call, 2026-12-22;
+	# together ~43% of declared-bot requests). robots.txt stays readable so they
+	# can see they are disallowed; keep this list in step with web/src/app/robots.ts.
+	@unwanted_bots {
+		header_regexp User-Agent (?i)(SemrushBot|MJ12bot|ElevenlabsCrawler|Epochal-Search)
+		not path /robots.txt
+	}
+	respond @unwanted_bots "Forbidden" 403
+
 	reverse_proxy ghta-web:3000
 
 	# Access log goes to a rolled file on the caddy_data volume, not stdout:
