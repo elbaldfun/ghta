@@ -6,7 +6,7 @@ import { Link } from '@/i18n/navigation';
 import { getModels, type ModelItem, type ModelSort, type ModelTask } from '@/lib/data';
 import { fmtParams } from '@/lib/front-page';
 import { daysSince } from '@/lib/repo-facts';
-import { alternatesFor } from '@/lib/seo';
+import { pageMeta } from '@/lib/seo';
 import { PageShell } from '@/components/rank/PageShell';
 import { Pagination } from '@/components/rank/Pagination';
 import { Delta, Kicker, Segmented, StatBlock, fmtInt, fmtTotal } from '@/components/ui';
@@ -24,7 +24,7 @@ const SORTS: ModelSort[] = ['hot', 'downloads', 'likes', 'new'];
 
 export async function generateMetadata({ params: { locale } }: { params: { locale: string } }): Promise<Metadata> {
   const t = await getTranslations({ locale, namespace: 'modelsPage' });
-  return { alternates: alternatesFor(locale, '/models'), title: t('title'), description: t('lead') };
+  return pageMeta(locale, '/models', { title: t('title'), description: t('lead') });
 }
 
 /** File formats worth naming: the ones that run locally without conversion. */

@@ -6,6 +6,7 @@ import { Suspense } from 'react';
 import { Sora, Manrope, IBM_Plex_Mono, Inter, Newsreader, JetBrains_Mono } from 'next/font/google';
 import { routing } from '@/i18n/routing';
 import { GoogleAnalytics } from '@/components/Analytics';
+import { OG_IMAGE } from '@/lib/seo';
 import '../globals.css';
 import '@/styles/tokens.css';
 
@@ -37,8 +38,9 @@ export async function generateMetadata({
     title: { default: `${t('name')} — ${t('tagline')}`, template: `%s · ${t('name')}` },
     description: t('tagline'),
     // No alternates here: each page declares its own canonical (lib/seo).
-    openGraph: { title: t('name'), description: t('tagline'), type: 'website', locale },
-    twitter: { card: 'summary_large_image', title: t('name'), description: t('tagline') },
+    // Fallback for pages without their own (lib/seo pageMeta builds the whole object per page).
+    openGraph: { title: t('name'), description: t('tagline'), type: 'website', siteName: t('name'), images: [OG_IMAGE] },
+    twitter: { card: 'summary_large_image', title: t('name'), description: t('tagline'), images: [OG_IMAGE.url] },
   };
 }
 

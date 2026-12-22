@@ -8,7 +8,7 @@ import { EcosystemMap } from '@/components/rank/EcosystemMap';
 import { RankTable } from '@/components/rank/RankTable';
 import { GithubTabs } from '@/components/rank/GithubTabs';
 import { PageShell } from '@/components/rank/PageShell';
-import { alternatesFor } from '@/lib/seo';
+import { pageMeta } from '@/lib/seo';
 
 // Render per request rather than at build time: the map's data comes from the
 // backend, and a build that can't reach it (e.g. a preview deploy without
@@ -21,7 +21,7 @@ export async function generateMetadata({
   params: { locale: string };
 }): Promise<Metadata> {
   const t = await getTranslations({ locale, namespace: 'rank' });
-  return { alternates: alternatesFor(locale, '/map'), title: t('mapTitle'), description: t('mapSubtitle') };
+  return pageMeta(locale, '/map', { title: t('mapTitle'), description: t('mapSubtitle') });
 }
 
 export default async function MapPage({

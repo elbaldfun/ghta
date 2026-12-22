@@ -76,6 +76,17 @@ starrank.dev {
 	}
 	respond @nosecfetch_pool "Forbidden" 403
 
+	# Residential proxy pool, one request per IP, mostly Brazil/US/Indonesia
+	# (2026-12-22: ~13% of requests but ~half of all server time; a burst at
+	# 11:10 Beijing time made most requests time out). It sends the bare origin
+	# as Referer, while browsers always send "https://starrank.dev/" with the
+	# slash, and contradicts it with Sec-Fetch-Site: none.
+	@bare_referer_pool {
+		header Referer https://starrank.dev
+		header Sec-Fetch-Site none
+	}
+	respond @bare_referer_pool "Forbidden" 403
+
 	# Self-identified crawlers of no use to the site (owner's call, 2026-12-22;
 	# together ~43% of declared-bot requests). robots.txt stays readable so they
 	# can see they are disallowed; keep this list in step with web/src/app/robots.ts.

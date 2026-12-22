@@ -22,7 +22,7 @@ import {
   type IOSChart,
   type IOSCountry,
 } from '@/lib/api/ios';
-import { alternatesFor } from '@/lib/seo';
+import { pageMeta } from '@/lib/seo';
 
 // One static page per storefront × chart × genre (390), refreshed hourly:
 // the charts change once a day, at 09:00 UTC.
@@ -47,11 +47,10 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     genre: c.genre === 'all' ? '' : t(`g_${c.genre}` as never),
   };
   const all = c.genre === 'all';
-  return {
+  return pageMeta(params.locale, chartPath(c.country, c.chart, c.genre), {
     title: t(all ? 'pageTitleAll' : 'pageTitle', vars),
     description: t(all ? 'pageDescriptionAll' : 'pageDescription', vars),
-    alternates: alternatesFor(params.locale, chartPath(c.country, c.chart, c.genre)),
-  };
+  });
 }
 
 export default async function IOSChartPage({ params }: { params: Params }) {

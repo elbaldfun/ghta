@@ -17,14 +17,15 @@ import {
 } from '@/lib/data';
 import { listPosts } from '@/lib/blog';
 import { boardFilters, boardHref, type BoardQuery } from '@/lib/board-url';
-import { alternatesFor } from '@/lib/seo';
+import { SITE_URL, pageMeta } from '@/lib/seo';
+import { JsonLd } from '@/components/seo/JsonLd';
 import { dailySeries, fmtParams, isNewEntry, pickCool, pickFresh, pickLead } from '@/lib/front-page';
 import { PageShell } from '@/components/rank/PageShell';
 import { DailyBars, Delta, Kicker, SectionHeader, StatBlock, Tag, fmtInt, fmtTotal, HOT_DAILY } from '@/components/ui';
 
 export async function generateMetadata({ params: { locale } }: { params: { locale: string } }): Promise<Metadata> {
   const t = await getTranslations({ locale, namespace: 'today' });
-  return { title: t('todayTitle'), description: t('todaySubtitle'), alternates: alternatesFor(locale, '') };
+  return pageMeta(locale, '', { title: t('todayTitle'), description: t('todaySubtitle') });
 }
 
 // Lists, tutorials and interview prep collect stars too, but nobody asks
@@ -161,8 +162,19 @@ export default async function Today({
     });
   }
 
+  const site = await getTranslations('site');
+  const website = {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: site('name'),
+    url: `${SITE_URL}/${locale}`,
+    description: site('tagline'),
+    inLanguage: locale,
+  };
+
   return (
     <div className="bg-paper font-text text-ink">
+      <JsonLd data={website} />
       <PageShell className="flex flex-col gap-8 pb-4 pt-0 md:gap-12">
         {/* Masthead strip: the date and what the paper covers. */}
         <div className="flex flex-wrap justify-between gap-x-3 gap-y-1 border-b border-rule py-2.5 text-sr-caption text-ink-3">
