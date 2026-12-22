@@ -643,7 +643,11 @@
     "rankSame": "Same as yesterday",
     "topicsTitle": "Topics",
     "dataLabel": "About the data",
-    "dataNote": "Stars, forks, issues and releases come from GitHub’s public API. Daily gains are the difference between consecutive readings, spread evenly over the days between them when a repo is read every other day. StarRank gives no overall score; it lists raw signals you can check."
+    "dataNote": "Stars, forks, issues and releases come from GitHub’s public API. Daily gains are the difference between consecutive readings, spread evenly over the days between them when a repo is read every other day. StarRank gives no overall score; it lists raw signals you can check.",
+    "metaTitle": "{name}: {what}",
+    "metaStars": "{n} stars",
+    "metaWeek": "+{n} stars in 7 days",
+    "metaLeadFallback": "{name}: an open-source project on GitHub"
   },
   "aiPage": {
     "kicker": "AI",

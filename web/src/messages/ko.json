@@ -643,7 +643,11 @@
     "rankSame": "어제와 같음",
     "topicsTitle": "토픽",
     "dataLabel": "데이터 안내",
-    "dataNote": "스타, fork, issue, 릴리스는 GitHub 공개 API에서 가져옵니다. 일별 증가는 연속한 두 수집값의 차이이며, 격일로 수집하는 저장소는 그 사이 날짜에 균등하게 나눕니다. StarRank는 종합 점수를 매기지 않고, 직접 확인할 수 있는 원시 신호만 보여줍니다."
+    "dataNote": "스타, fork, issue, 릴리스는 GitHub 공개 API에서 가져옵니다. 일별 증가는 연속한 두 수집값의 차이이며, 격일로 수집하는 저장소는 그 사이 날짜에 균등하게 나눕니다. StarRank는 종합 점수를 매기지 않고, 직접 확인할 수 있는 원시 신호만 보여줍니다.",
+    "metaTitle": "{name}: {what}",
+    "metaStars": "스타 {n}개",
+    "metaWeek": "7일간 +{n}",
+    "metaLeadFallback": "{name}: GitHub 오픈소스 프로젝트"
   },
   "aiPage": {
     "kicker": "AI",

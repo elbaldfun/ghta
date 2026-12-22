@@ -6,7 +6,9 @@ import { getAppsByAlternative } from '@/lib/data';
 import { AppCard } from '@/components/rank/AppCard';
 import { PageTabs } from '@/components/rank/PageTabs';
 import { PageShell } from '@/components/rank/PageShell';
-import { alternatesFor } from '@/lib/seo';
+import { SITE_URL, pageMeta } from '@/lib/seo';
+import { breadcrumbList, itemList } from '@/lib/seo-core';
+import { JsonLd } from '@/components/seo/JsonLd';
 
 // Fetched per request; the backend caches ~1h.
 export const dynamic = 'force-dynamic';
@@ -18,10 +20,10 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const t = await getTranslations({ locale, namespace: 'rank' });
   const { name } = await getAppsByAlternative(slug);
-  return { alternates: alternatesFor(locale, `/alternatives/${slug}`),
+  return pageMeta(locale, `/alternatives/${slug}`, {
     title: t('altTitle', { name }),
     description: t('altSubtitle', { name }),
-  };
+  });
 }
 
 export default async function AlternativePage({
@@ -32,9 +34,23 @@ export default async function AlternativePage({
   enterLocale(locale);
   const t = await getTranslations('rank');
   const { items, name } = await getAppsByAlternative(slug);
+  const site = `${SITE_URL}/${locale}`;
+  const title = t('altTitle', { name });
+  // Structured data: the apps listed, and the trail back to the index.
+  const ld = [
+    itemList(
+      title,
+      items.map((a) => ({ name: a.name, url: `${site}/repo/${a.externalId}` })),
+    ),
+    breadcrumbList([
+      { name: t('altIndexTitle'), url: `${site}/alternatives` },
+      { name: title, url: `${site}/alternatives/${slug}` },
+    ]),
+  ];
 
   return (
     <PageShell className="py-[22px]">
+      {items.length > 0 && <JsonLd data={ld} />}
       <PageTabs items={[{ href: '/apps', label: t('tabDirectory') }, { href: '/alternatives', label: t('navAlternatives') }]} />
       <Link href="/alternatives" className="mb-4 flex w-fit items-center gap-1.5 text-xs font-semibold text-muted hover:text-fg">
         ← {t('altIndexTitle')}

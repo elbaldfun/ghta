@@ -1,6 +1,7 @@
 // Repositories: lists, search, the detail page and its curves, and GitHub's
 // trending lists. The /v1 DTOs are mapped onto the UI shapes the pages use.
 
+import { cache } from 'react';
 import { marked } from 'marked';
 import sanitizeHtml from 'sanitize-html';
 import { LICENSE_NAMES, type SortOption } from '../rank-data';
@@ -259,7 +260,9 @@ interface DetailDTO extends Card {
   taglineEn?: string;
 }
 
-export async function getRepo(owner: string, name: string): Promise<Fetched<RepoDetail>> {
+// cache(): the page and its generateMetadata both ask for the repo; one
+// request answers both (Next also dedupes the fetch itself).
+export const getRepo = cache(async function getRepo(owner: string, name: string): Promise<Fetched<RepoDetail>> {
   const res = await apiGet<{ data: DetailDTO }>(repoPath(owner, name), 600);
   if (res.error !== null) return res;
   const d = res.data.data;
@@ -288,7 +291,7 @@ export async function getRepo(owner: string, name: string): Promise<Fetched<Repo
     },
     error: null,
   };
-}
+});
 
 export interface ReadmeHeading {
   id: string;
