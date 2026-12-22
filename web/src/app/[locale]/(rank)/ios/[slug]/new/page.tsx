@@ -21,7 +21,8 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const country = countryName(params.slug, params.locale);
   return pageMeta(params.locale, newPath(params.slug), {
     title: t('newPageTitle', { country }),
-    description: t('newPageDescription', { country }) });
+    description: t('newPageDescription', { country }),
+  });
 }
 
 export default async function IOSNewPage({ params }: { params: Params }) {

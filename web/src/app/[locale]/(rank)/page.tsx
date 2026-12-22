@@ -133,7 +133,8 @@ export default async function Today({
       name: categoryLabel(hotField, locale),
       sub: t('projects', { n: fmtInt(hotField.repos) }),
       gain: hotField.growth,
-      href: domainHref(hotField) });
+      href: domainHref(hotField),
+    });
   }
   AI_KINDS.forEach((k, i) => {
     const r = aiTops[i]?.data?.items[0];
@@ -144,7 +145,8 @@ export default async function Today({
         name: <RepoName repo={r} />,
         sub: `${fmtTotal(r.stars)} star`,
         gain: r.dailyIncrease ?? 0,
-        href: repoHref(r) });
+        href: repoHref(r),
+      });
     }
   });
   const m0 = modelItems[0];
@@ -156,7 +158,8 @@ export default async function Today({
       sub: [taskLabel(m0.task), fmtParams(m0.params)].filter(Boolean).join(' · '),
       gain: m0.growth,
       href: m0.url,
-      external: true });
+      external: true,
+    });
   }
 
   const site = await getTranslations('site');
@@ -233,11 +236,13 @@ export default async function Today({
                     ? t('leadBreakout', {
                         name: lead.repo.name,
                         d7: fmtInt(lead.repo.weeklyIncrease ?? 0),
-                        prior: fmtInt(lead.prior) })
+                        prior: fmtInt(lead.prior),
+                      })
                     : t('leadSteady', {
                         name: lead.repo.name,
                         d1: fmtInt(lead.repo.dailyIncrease ?? 0),
-                        d7: fmtInt(lead.repo.weeklyIncrease ?? 0) })}
+                        d7: fmtInt(lead.repo.weeklyIncrease ?? 0),
+                      })}
                 </h1>
                 {lead.repo.description && (
                   <p className="max-w-[720px] text-sr-body text-ink-2 md:text-sr-lead">
@@ -311,13 +316,15 @@ export default async function Today({
                         name: cool.repo.name,
                         rank: cool.repo.rank ?? '—',
                         from: fmtInt(cool.from),
-                        to: fmtInt(cool.to) })}
+                        to: fmtInt(cool.to),
+                      })}
                     </Link>
                   </h2>
                   <p className="text-[15px] leading-relaxed text-ink-2">
                     {t('coolBody', {
                       stars: fmtInt(cool.repo.stars),
-                      d30: fmtInt(cool.series.reduce((a, b) => a + b, 0)) })}
+                      d30: fmtInt(cool.series.reduce((a, b) => a + b, 0)),
+                    })}
                   </p>
                   <div className="flex items-end gap-4">
                     <Delta value={cool.to} hot={false} className="text-[28px] font-semibold leading-none" />

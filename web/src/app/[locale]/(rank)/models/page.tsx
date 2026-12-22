@@ -159,7 +159,8 @@ export default async function ModelsPage({
                 author: lead.author ?? lead.externalId.split('/')[0],
                 task: taskName(lead.task),
                 likes: fmtInt(lead.likes),
-                dl: fmtInt(lead.downloads30d) })}
+                dl: fmtInt(lead.downloads30d),
+              })}
             </p>
             <div className="grid grid-cols-2 gap-y-4 border-t border-rule pt-4 md:grid-cols-4">
               <StatBlock label={t('statToday')} value={<Delta value={lead.growth} />} size="md" />

@@ -105,7 +105,8 @@ export default async function EcosystemPage({
           entries={items.map((item, i) => ({
             item,
             rank: (page - 1) * PER_PAGE + i + 1,
-            series: trends[item.externalId] }))}
+            series: trends[item.externalId],
+          }))}
         />
       )}
       {items.length > 0 && (

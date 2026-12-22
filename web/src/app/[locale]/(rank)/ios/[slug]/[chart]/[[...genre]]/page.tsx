@@ -49,7 +49,8 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const all = c.genre === 'all';
   return pageMeta(params.locale, chartPath(c.country, c.chart, c.genre), {
     title: t(all ? 'pageTitleAll' : 'pageTitle', vars),
-    description: t(all ? 'pageDescriptionAll' : 'pageDescription', vars) });
+    description: t(all ? 'pageDescriptionAll' : 'pageDescription', vars),
+  });
 }
 
 export default async function IOSChartPage({ params }: { params: Params }) {
@@ -90,13 +91,15 @@ export default async function IOSChartPage({ params }: { params: Params }) {
               key: k,
               label: countryName(k, locale),
               href: chartPath(k, c.chart, c.genre),
-              active: k === c.country }))}
+              active: k === c.country,
+            }))}
             charts={[
               ...IOS_CHARTS.map((k) => ({
                 key: k,
                 label: t(`chart_${k}`),
                 href: chartPath(c.country, k, c.genre),
-                active: k === c.chart })),
+                active: k === c.chart,
+              })),
               // StarRank's own view, one per storefront: it drops the genre.
               { key: 'new', label: t('chart_new'), href: newPath(c.country) },
             ]}
@@ -121,7 +124,8 @@ export default async function IOSChartPage({ params }: { params: Params }) {
           key: g,
           label: genreName(g),
           href: chartPath(c.country, c.chart, g),
-          active: g === c.genre }))}
+          active: g === c.genre,
+        }))}
       />
 
       {!page ? (

@@ -48,7 +48,8 @@ export async function generateMetadata({
   const name = data.profile?.name || login;
   return pageMeta(locale, `/developers/${login}`, {
     title: t('metaTitle', { name }),
-    description: data.profile?.bio || t('metaDesc', { name, n: data.repos.total }) });
+    description: data.profile?.bio || t('metaDesc', { name, n: data.repos.total }),
+  });
 }
 
 function Gain({ value, strong = false }: { value: number | null | undefined; strong?: boolean }) {

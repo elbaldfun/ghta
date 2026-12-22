@@ -38,7 +38,8 @@ export async function generateMetadata({
   const label = t(`shelf_${shelf.replace(/[/-]/g, '_')}` as never) as string;
   return pageMeta(params.locale, `/apps/best/${params.major}/${params.sub}`, {
     title: t('bestTitle', { label }),
-    description: t(`bestIntro_${shelf.replace(/[/-]/g, '_')}` as never) as string });
+    description: t(`bestIntro_${shelf.replace(/[/-]/g, '_')}` as never) as string,
+  });
 }
 
 export default async function BestOfPage({

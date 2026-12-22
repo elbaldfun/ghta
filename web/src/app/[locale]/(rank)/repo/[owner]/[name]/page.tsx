@@ -238,7 +238,8 @@ export default async function RepoDetailPage({ params }: { params: Params }) {
       at: tracked[tracked.length - 1].t,
       what: overall ? d('tlSnapshotRank', { d1: fmtInt(d1), rank: fmtInt(overall.rank) }) : d('tlSnapshot', { d1: fmtInt(d1) }),
       src: d('srcSnapshot'),
-      tone: 'ink' });
+      tone: 'ink',
+    });
   }
   if (release) timeline.push({ at: Date.parse(release.publishedAt!), what: d('tlRelease', { tag: release.tag ?? '' }), src: 'GitHub Releases', tone: 'ink' });
   const peak = peakDay(series);
@@ -296,7 +297,8 @@ export default async function RepoDetailPage({ params }: { params: Params }) {
       url: pageUrl,
       codeRepository: repo.htmlUrl,
       programmingLanguage: repo.language || undefined,
-      license: licenseUrl(repo.license),
+      // GitHub gives the full name ("MIT License"); schema.org wants the SPDX page.
+      license: licenseUrl(licenseShort(repo.license)),
       keywords: repo.topics.length ? repo.topics.join(', ') : undefined,
       dateModified: repo.pushedAt || undefined,
     },

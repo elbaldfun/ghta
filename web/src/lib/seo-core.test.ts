@@ -1,6 +1,7 @@
 // Run with `npm test`.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { licenseShort } from './repo-facts.ts';
 import { breadcrumbList, clip, fitDescription, itemList, jsonLd, licenseUrl, noFinalStop, plainText, squash } from './seo-core.ts';
 
 const len = (s: string) => Array.from(s).length;
@@ -101,4 +102,14 @@ test('plainText drops emoji shortcodes but keeps colons in text', () => {
 test('noFinalStop', () => {
   assert.equal(noFinalStop('Run LLMs locally.'), 'Run LLMs locally');
   assert.equal(noFinalStop('Ends with…'), 'Ends with…');
+});
+
+test('licenseUrl after licenseShort, on the names GitHub gives', () => {
+  assert.equal(licenseUrl(licenseShort('MIT License')), 'https://spdx.org/licenses/MIT.html');
+  assert.equal(licenseUrl(licenseShort('Apache License 2.0')), 'https://spdx.org/licenses/Apache-2.0.html');
+  assert.equal(licenseUrl(licenseShort('GNU General Public License v3.0')), 'https://spdx.org/licenses/GPL-3.0.html');
+  assert.equal(licenseUrl(licenseShort('MIT No Attribution')), 'https://spdx.org/licenses/MIT-0.html');
+  // A name without a mapping is left out rather than guessed.
+  assert.equal(licenseUrl(licenseShort('Creative Commons Zero v1.0 Universal')), undefined);
+  assert.equal(licenseUrl(licenseShort('Other')), undefined);
 });

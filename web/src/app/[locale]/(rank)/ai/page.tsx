@@ -237,7 +237,8 @@ export default async function AiPage({
                 key: p,
                 label: pillarName(p),
                 href: p === 'skill' ? '/ai#eco' : `/ai?eco=${p}#eco`,
-                active: p === pillar }))}
+                active: p === pillar,
+              }))}
             />
           }
         >

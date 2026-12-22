@@ -51,5 +51,6 @@ export async function boardMetadata(locale: string, f: BoardFilters): Promise<Me
   const name = subject(t, locale, tree, facets, f);
   return pageMeta(locale, boardPath(f), {
     title: name ? t('boardTitle', { name }) : t('homeTitle'),
-    description: name ? t('boardDescription', { name }) : t('homeSubtitle') });
+    description: name ? t('boardDescription', { name }) : t('homeSubtitle'),
+  });
 }

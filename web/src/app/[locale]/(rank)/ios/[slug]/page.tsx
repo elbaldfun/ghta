@@ -46,9 +46,11 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
       name: a.name,
       developer: a.developer ?? '',
       rating: a.ratings > 0 ? a.rating.toFixed(1) : '—',
-      country: countryName(a.homeCountry ?? 'us', params.locale) }),
+      country: countryName(a.homeCountry ?? 'us', params.locale),
+    }),
     // Off every chart for a week, or never rated: a frozen, thin listing.
-    robots: a.listed && a.ratings > 0 ? undefined : { index: false, follow: true } });
+    robots: a.listed && a.ratings > 0 ? undefined : { index: false, follow: true },
+  });
 }
 
 export default async function IOSSlugPage({ params }: { params: Params }) {
