@@ -23,6 +23,22 @@ const REPO_PAGES = 18;
 const REPO_LOCALES = ['en', 'zh'] as const;
 /** App Store apps listed per overall chart (country × free/paid/grossing). */
 const IOS_TOP_APPS = 10;
+/** Backend requests in flight at once: web and api share one small machine. */
+const CONCURRENCY = 5;
+
+/** Run `tasks` with at most `limit` in flight; results keep the tasks' order. */
+async function pooled<T>(tasks: (() => Promise<T>)[], limit = CONCURRENCY): Promise<T[]> {
+  const out = new Array<T>(tasks.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < tasks.length) {
+      const i = next++;
+      out[i] = await tasks[i]();
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, tasks.length) }, worker));
+  return out;
+}
 
 /** One entry per locale for a page every locale has, with hreflang alternates. */
 function everyLocale(path: string, extra: Omit<Entry, 'url' | 'alternates'> = {}): Entry[] {
@@ -43,7 +59,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   // The board's landing pages: every domain and leaf, language and form.
   const [tree, facets] = await Promise.all([getCategoryTree(), getFacets()]);
+  // Empty means the request failed: the live tree and facet list are never empty.
   if (tree.length === 0) failed++;
+  if (facets.length === 0) failed++;
   for (const group of tree) {
     for (const node of [group, ...(group.children ?? [])]) {
       if (node.count > 0) entries.push(...everyLocale(boardPath({ category: node.path }), { changeFrequency: 'daily' }));
@@ -71,10 +89,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // stars board, merged. Listed in en and zh only, without alternates (the
   // pages carry their own hreflang), which keeps the file small.
   type Card = { owner: string; name: string; domain?: string[] };
-  const lists = await Promise.all(
+  const lists = await pooled(
     (['weekly', 'stars'] as const).flatMap((sort) =>
-      Array.from({ length: REPO_PAGES }, (_, i) =>
-        apiGet<{ data: Card[] }>(`/repos?${new URLSearchParams({ sort, limit: '50', page: String(i + 1) })}`, 3600),
+      Array.from(
+        { length: REPO_PAGES },
+        (_, i) => () =>
+          apiGet<{ data: Card[] }>(`/repos?${new URLSearchParams({ sort, limit: '50', page: String(i + 1) })}`, 3600),
       ),
     ),
   );
@@ -93,7 +113,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Developer pages: the top of both default boards (best-effort).
   const devs = new Set<string>();
   for (const board of ['rising', 'merit'] as const) {
-    for (const d of (await getDevelopers(board, 'ai', 50, 1)).items) devs.add(d.login);
+    const { items } = await getDevelopers(board, 'ai', 50, 1);
+    if (items.length === 0) failed++; // both default boards always have people
+    for (const d of items) devs.add(d.login);
   }
   for (const login of devs) entries.push(...everyLocale(`/developers/${login}`, { changeFrequency: 'weekly' }));
 
@@ -110,8 +132,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       }
     }
   }
-  const charts = await Promise.all(IOS_COUNTRIES.flatMap((country) => IOS_CHARTS.map((chart) => getChart(country, chart))));
-  failed += charts.filter((r) => r.error !== null).length;
+  const charts = await pooled(IOS_COUNTRIES.flatMap((country) => IOS_CHARTS.map((chart) => () => getChart(country, chart))));
+  // A chart without a snapshot is a 404; it only costs its top apps here and
+  // must not hold every later sitemap back, so charts do not count as failures.
   for (const res of charts) {
     if (res.error !== null) continue;
     for (const e of res.data.entries.filter((e) => e.app.ratings > 0).slice(0, IOS_TOP_APPS)) iosApps.add(e.app.id);
