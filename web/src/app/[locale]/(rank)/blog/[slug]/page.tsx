@@ -7,8 +7,9 @@ import { getPost, renderPostBody } from '@/lib/blog';
 import { DataBlock } from '@/components/blog/DataBlock';
 import { BackIcon } from '@/components/rank/icons';
 import { PageShell } from '@/components/rank/PageShell';
+import { SITE_URL, pageMeta } from '@/lib/seo';
+import { JsonLd } from '@/components/seo/JsonLd';
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3001';
 
 interface Params {
   locale: string;
@@ -18,21 +19,16 @@ interface Params {
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const post = await getPost(params.locale, params.slug);
   if (!post) return {};
-  const url = `${SITE_URL}/${params.locale}/blog/${post.slug}`;
-  return {
+  // Posts are translated per file, so a post has no hreflang set of its own.
+  return pageMeta(params.locale, `/blog/${post.slug}`, {
     title: post.title,
     description: post.description,
-    alternates: { canonical: url },
-    openGraph: {
-      type: 'article',
-      title: post.title,
-      description: post.description,
-      url,
-      publishedTime: post.date,
-      tags: post.tags,
-    },
-    twitter: { card: 'summary_large_image', title: post.title, description: post.description },
-  };
+    alternates: { canonical: `${SITE_URL}/${params.locale}/blog/${post.slug}` },
+    type: 'article',
+    publishedTime: post.date,
+    tags: post.tags,
+  });
+
 }
 
 export default async function BlogPost({ params }: { params: Params }) {
@@ -45,7 +41,7 @@ export default async function BlogPost({ params }: { params: Params }) {
 
   // Article structured data: helps the post surface as an article in search
   // rather than as an untyped page.
-  const jsonLd = {
+  const article = {
     '@context': 'https://schema.org',
     '@type': 'Article',
     headline: post.title,
@@ -59,10 +55,7 @@ export default async function BlogPost({ params }: { params: Params }) {
 
   return (
     <PageShell className="py-[22px]">
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-      />
+      <JsonLd data={article} />
 
       <Link
         href="/blog"

@@ -104,6 +104,7 @@ export function licenseKind(license: string | null | undefined): LicenseKind {
 export function licenseShort(license: string | null | undefined): string | null {
   if (!license) return null;
   const rules: [RegExp, string][] = [
+    [/^MIT No Attribution/i, 'MIT-0'],
     [/^MIT\b/i, 'MIT'],
     [/^Apache License 2\.0$/i, 'Apache-2.0'],
     [/Affero General Public License v3/i, 'AGPL-3.0'],

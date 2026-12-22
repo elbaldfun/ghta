@@ -19,7 +19,7 @@ import { DEV_COLS, DeveloperRow, type DeveloperRowData } from '@/components/rank
 import { ErrorState } from '@/components/rank/ErrorState';
 import { Pagination } from '@/components/rank/Pagination';
 import { PageShell } from '@/components/rank/PageShell';
-import { alternatesFor } from '@/lib/seo';
+import { pageMeta } from '@/lib/seo';
 
 export async function generateMetadata({
   params: { locale },
@@ -27,7 +27,7 @@ export async function generateMetadata({
   params: { locale: string };
 }): Promise<Metadata> {
   const t = await getTranslations({ locale, namespace: 'devs' });
-  return { alternates: alternatesFor(locale, '/developers'), title: t('title'), description: t('lead') };
+  return pageMeta(locale, '/developers', { title: t('title'), description: t('lead') });
 }
 
 // The backend computes a top-500 board per board+domain; page within that.

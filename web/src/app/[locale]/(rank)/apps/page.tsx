@@ -9,7 +9,7 @@ import { PageShell } from '@/components/rank/PageShell';
 import { fmtInt, srButton } from '@/components/ui';
 import { CategoryNav, type NavChip } from '@/components/catnav/CategoryNav';
 import { AppTile, OS_NAME } from '@/components/apps/AppTile';
-import { alternatesFor } from '@/lib/seo';
+import { pageMeta } from '@/lib/seo';
 
 // Fetched per request (backend caches ~1h); avoids baking an empty page on a
 // build where the backend is unreachable.
@@ -76,7 +76,7 @@ export async function generateMetadata({
   params: { locale: string };
 }): Promise<Metadata> {
   const t = await getTranslations({ locale, namespace: 'appsPage' });
-  return { alternates: alternatesFor(locale, '/apps'), title: t('title'), description: t('lead') };
+  return pageMeta(locale, '/apps', { title: t('title'), description: t('lead') });
 }
 
 export default async function AppsPage({

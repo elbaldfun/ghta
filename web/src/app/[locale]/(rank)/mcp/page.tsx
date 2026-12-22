@@ -3,7 +3,7 @@ import { getTranslations } from 'next-intl/server';
 import { enterLocale } from '@/i18n/locale';
 import { PageShell } from '@/components/rank/PageShell';
 import { CopyCommand } from '@/components/rank/CopyCommand';
-import { alternatesFor } from '@/lib/seo';
+import { pageMeta } from '@/lib/seo';
 
 /** The public MCP endpoint, served by the api (internal/api/mcp.go). */
 const MCP_URL = 'https://api.starrank.dev/mcp';
@@ -15,7 +15,7 @@ const TOOLS = ['search_repos', 'top_repos', 'trending_today', 'get_repo', 'list_
 
 export async function generateMetadata({ params: { locale } }: { params: { locale: string } }): Promise<Metadata> {
   const t = await getTranslations({ locale, namespace: 'mcp' });
-  return { alternates: alternatesFor(locale, '/mcp'), title: t('title'), description: t('metaDescription') };
+  return pageMeta(locale, '/mcp', { title: t('title'), description: t('metaDescription') });
 }
 
 export default async function McpPage({ params: { locale } }: { params: { locale: string } }) {

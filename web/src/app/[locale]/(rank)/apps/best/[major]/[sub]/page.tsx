@@ -7,7 +7,7 @@ import { getBestOfPage } from '@/lib/data';
 import { PageShell } from '@/components/rank/PageShell';
 import { PickBlock, RankingRule } from '@/components/rank/Verdict';
 import { AppTile } from '@/components/apps/AppTile';
-import { alternatesFor } from '@/lib/seo';
+import { pageMeta } from '@/lib/seo';
 
 // v2c pilot (change 15 review): FIVE hand-picked collections only — prove
 // indexing/ranking on a small, dense set before opening more. Expansion is
@@ -36,11 +36,10 @@ export async function generateMetadata({
   if (!shelf) return {};
   const t = await getTranslations({ locale: params.locale, namespace: 'rank' });
   const label = t(`shelf_${shelf.replace(/[/-]/g, '_')}` as never) as string;
-  return {
-    alternates: alternatesFor(params.locale, `/apps/best/${params.major}/${params.sub}`),
+  return pageMeta(params.locale, `/apps/best/${params.major}/${params.sub}`, {
     title: t('bestTitle', { label }),
     description: t(`bestIntro_${shelf.replace(/[/-]/g, '_')}` as never) as string,
-  };
+  });
 }
 
 export default async function BestOfPage({

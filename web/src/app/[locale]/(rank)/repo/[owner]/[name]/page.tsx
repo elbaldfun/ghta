@@ -39,7 +39,9 @@ import { BadgeCopy } from '@/components/rank/BadgeCopy';
 import { ChartToggle } from '@/components/rank/ChartToggle';
 import { DailyBars, Delta, StatBlock, fmtInt, fmtTotal, srButton } from '@/components/ui';
 import { boardHref } from '@/lib/board-url';
-import { PUBLIC_API_URL, SITE_URL, alternatesFor } from '@/lib/seo';
+import { PUBLIC_API_URL, SITE_URL, pageMeta } from '@/lib/seo';
+import { breadcrumbList, clip, fitDescription, licenseUrl, noFinalStop, plainText } from '@/lib/seo-core';
+import { JsonLd } from '@/components/seo/JsonLd';
 
 const OS_LABEL: Record<OS, string> = {
   macos: 'macOS',
@@ -94,8 +96,37 @@ interface Params {
   name: string;
 }
 
+/** Visible part of a title before the " · StarRank" suffix; longer ones are cut in results. */
+const TITLE_MAX = 66;
+
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
-  return { alternates: alternatesFor(params.locale, `/repo/${params.owner}/${params.name}`), title: `${params.owner}/${params.name}` };
+  const { locale } = params;
+  const path = `/repo/${params.owner}/${params.name}`;
+  // Same request as the page's (getRepo is cached); a missing or renamed repo
+  // is left to the page, which 404s or redirects.
+  const res = await getRepo(params.owner, params.name);
+  if (res.error !== null) return {};
+  const repo = res.data;
+  const [d, tree] = await Promise.all([getTranslations({ locale, namespace: 'repoPage' }), getCategoryTree()]);
+  const num = new Intl.NumberFormat(locale);
+  const name = repo.fullName;
+
+  // What the project is for: the tagline in the reader's language, else the
+  // English one, else GitHub's description.
+  const what = plainText((locale.startsWith('zh') ? repo.taglineZh : repo.taglineEn) || repo.taglineEn || repo.description);
+  const room = Math.max(24, TITLE_MAX - Array.from(name).length - 2);
+  const title = what ? d('metaTitle', { name, what: noFinalStop(clip(what, room)) }) : name;
+
+  // The first label the category tree knows (app shelves such as apps/ai/… are not in it).
+  const leaf = repo.categoryPath.map((c) => findCategory(tree, c)).find(Boolean);
+  const facts = [
+    d('metaStars', { n: num.format(repo.stars) }),
+    repo.weeklyIncrease != null && repo.weeklyIncrease > 0 ? d('metaWeek', { n: num.format(repo.weeklyIncrease) }) : null,
+    leaf ? categoryLabel(leaf, locale) : null,
+  ].filter(Boolean);
+  const description = fitDescription(what || d('metaLeadFallback', { name }), facts.join(' · '));
+
+  return pageMeta(locale, path, { title, description });
 }
 
 export default async function RepoDetailPage({ params }: { params: Params }) {
@@ -255,8 +286,31 @@ export default async function RepoDetailPage({ params }: { params: Params }) {
     .filter(Boolean)
     .join(' · ');
 
+  // Structured data: only what the page itself shows.
+  const pageUrl = `${SITE_URL}/${locale}/repo/${repo.fullName}`;
+  const ld = [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'SoftwareSourceCode',
+      name: repo.fullName,
+      description: plainText(lead || repo.description) || undefined,
+      url: pageUrl,
+      codeRepository: repo.htmlUrl,
+      programmingLanguage: repo.language || undefined,
+      // GitHub gives the full name ("MIT License"); schema.org wants the SPDX page.
+      license: licenseUrl(licenseShort(repo.license)),
+      keywords: repo.topics.length ? repo.topics.join(', ') : undefined,
+      dateModified: repo.pushedAt || undefined,
+    },
+    breadcrumbList([
+      ...crumbs.map((c) => ({ name: c.label, url: `${SITE_URL}/${locale}${c.href}` })),
+      { name: repo.fullName, url: pageUrl },
+    ]),
+  ];
+
   return (
     <PageShell className="pb-12">
+      <JsonLd data={ld} />
       <section className="flex flex-col gap-3 border-b border-rule pb-6 pt-6 md:pb-7 md:pt-10">
         <nav aria-label={d('crumbs')} className="flex flex-wrap gap-x-1.5 text-sr-caption text-ink-3">
           {crumbs.map((c, i) => (

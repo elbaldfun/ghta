@@ -25,6 +25,9 @@ import { Pagination } from './Pagination';
 import { PageShell } from './PageShell';
 import { RankMove } from './RankMove';
 import { PickBlock, RankingRule } from './Verdict';
+import { JsonLd } from '@/components/seo/JsonLd';
+import { SITE_URL } from '@/lib/seo';
+import { breadcrumbList, itemList } from '@/lib/seo-core';
 
 const PER_PAGE = 24;
 // The sorts the segmented control offers. Forks stays reachable by URL.
@@ -207,8 +210,28 @@ export async function GithubList({ locale, filters: f }: { locale: string; filte
   const cols =
     'md:grid-cols-[44px_40px_minmax(0,1fr)_150px_76px_84px_76px] lg:grid-cols-[44px_40px_minmax(0,1fr)_210px_88px_96px_88px]';
 
+  // Structured data: the rows shown and, on a category board, its trail.
+  const site = `${SITE_URL}/${locale}`;
+  const ld = [
+    itemList(
+      heading,
+      items.map((r) => ({ name: r.fullName, url: `${site}/repo/${r.fullName}` })),
+      (page - 1) * PER_PAGE + 1,
+    ),
+    ...(node
+      ? [
+          breadcrumbList([
+            { name: 'GitHub', url: `${site}/github` },
+            ...(isLeaf && group ? [{ name: categoryLabel(group, locale), url: `${site}${boardHref({ category: group.path })}` }] : []),
+            { name: domainName ?? heading, url: `${site}${boardHref({ category: f.category })}` },
+          ]),
+        ]
+      : []),
+  ];
+
   return (
     <PageShell className="pb-12">
+      {items.length > 0 && <JsonLd data={ld} />}
       <section className="flex flex-col gap-2 pb-4 pt-6 md:pb-5 md:pt-7">
         {node ? (
           <nav aria-label={b('crumbLabel')} className="flex min-w-0 flex-wrap items-center gap-x-1.5 text-sr-caption text-ink-3">

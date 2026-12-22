@@ -643,7 +643,11 @@
     "rankSame": "Wie gestern",
     "topicsTitle": "Topics",
     "dataLabel": "Zu den Daten",
-    "dataNote": "Stars, Forks, Issues und Releases stammen aus der öffentlichen GitHub-API. Tägliche Zuwächse sind die Differenz zwischen aufeinanderfolgenden Messungen und werden bei einem Abruf alle zwei Tage gleichmäßig auf die Tage dazwischen verteilt. StarRank vergibt keine Gesamtnote, sondern listet Rohsignale zum Nachprüfen."
+    "dataNote": "Stars, Forks, Issues und Releases stammen aus der öffentlichen GitHub-API. Tägliche Zuwächse sind die Differenz zwischen aufeinanderfolgenden Messungen und werden bei einem Abruf alle zwei Tage gleichmäßig auf die Tage dazwischen verteilt. StarRank vergibt keine Gesamtnote, sondern listet Rohsignale zum Nachprüfen.",
+    "metaTitle": "{name}: {what}",
+    "metaStars": "{n} Sterne",
+    "metaWeek": "+{n} Sterne in 7 Tagen",
+    "metaLeadFallback": "{name}: Open-Source-Projekt auf GitHub"
   },
   "aiPage": {
     "kicker": "KI",
