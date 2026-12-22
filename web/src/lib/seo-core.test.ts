@@ -1,7 +1,7 @@
 // Run with `npm test`.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { breadcrumbList, clip, fitDescription, itemList, jsonLd, licenseUrl, squash } from './seo-core.ts';
+import { breadcrumbList, clip, fitDescription, itemList, jsonLd, licenseUrl, noFinalStop, plainText, squash } from './seo-core.ts';
 
 const len = (s: string) => Array.from(s).length;
 
@@ -85,4 +85,20 @@ test('licenseUrl takes SPDX ids only', () => {
   assert.equal(licenseUrl('NOASSERTION'), undefined);
   assert.equal(licenseUrl(''), undefined);
   assert.equal(licenseUrl('bad id"><'), undefined);
+});
+
+test('fitDescription drops a final stop on the lead before the facts', () => {
+  assert.equal(fitDescription('Run LLMs locally.', '1 star'), 'Run LLMs locally · 1 star');
+  assert.equal(fitDescription('在本地运行大模型。', '1 星'), '在本地运行大模型 · 1 星');
+});
+
+test('plainText drops emoji shortcodes but keeps colons in text', () => {
+  assert.equal(plainText(':coffee: 老司机在 Java 技术领域的十年积累。'), '老司机在 Java 技术领域的十年积累。');
+  assert.equal(plainText('Fast :rocket: builds'), 'Fast builds');
+  assert.equal(plainText('Time: 10:30:00 UTC'), 'Time: 10:30:00 UTC');
+});
+
+test('noFinalStop', () => {
+  assert.equal(noFinalStop('Run LLMs locally.'), 'Run LLMs locally');
+  assert.equal(noFinalStop('Ends with…'), 'Ends with…');
 });

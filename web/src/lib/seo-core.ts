@@ -11,6 +11,16 @@ export function squash(text: string | null | undefined): string {
   return (text ?? '').replace(/\s+/g, ' ').trim();
 }
 
+/** GitHub descriptions use emoji shortcodes (":coffee:"), which read as noise outside GitHub. */
+export function plainText(text: string | null | undefined): string {
+  return squash((text ?? '').replace(/(^|\s):[a-z0-9_+-]+:(?=\s|$)/gi, '$1'));
+}
+
+/** Drop a sentence-final stop: before " · " or a title suffix it reads as a typo. */
+export function noFinalStop(text: string): string {
+  return text.replace(/[.。．!！]+$/u, '');
+}
+
 /**
  * Cut `text` to at most `max` characters, ending with an ellipsis. Latin text
  * is cut at the last word boundary when one is reasonably close; CJK text has
@@ -34,7 +44,7 @@ export function clip(text: string, max: number): string {
  * survive a long tagline; a tail too long on its own is clipped too.
  */
 export function fitDescription(lead: string, tail: string, max = DESCRIPTION_MAX, sep = ' · '): string {
-  const l = squash(lead);
+  const l = noFinalStop(squash(lead));
   const t = squash(tail);
   if (!t) return clip(l, max);
   if (!l) return clip(t, max);

@@ -40,7 +40,7 @@ import { ChartToggle } from '@/components/rank/ChartToggle';
 import { DailyBars, Delta, StatBlock, fmtInt, fmtTotal, srButton } from '@/components/ui';
 import { boardHref } from '@/lib/board-url';
 import { PUBLIC_API_URL, SITE_URL, pageMeta } from '@/lib/seo';
-import { breadcrumbList, clip, fitDescription, licenseUrl, squash } from '@/lib/seo-core';
+import { breadcrumbList, clip, fitDescription, licenseUrl, noFinalStop, plainText } from '@/lib/seo-core';
 import { JsonLd } from '@/components/seo/JsonLd';
 
 const OS_LABEL: Record<OS, string> = {
@@ -97,7 +97,7 @@ interface Params {
 }
 
 /** Visible part of a title before the " · StarRank" suffix; longer ones are cut in results. */
-const TITLE_MAX = 60;
+const TITLE_MAX = 66;
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { locale } = params;
@@ -113,11 +113,12 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 
   // What the project is for: the tagline in the reader's language, else the
   // English one, else GitHub's description.
-  const what = squash((locale.startsWith('zh') ? repo.taglineZh : repo.taglineEn) || repo.taglineEn || repo.description);
+  const what = plainText((locale.startsWith('zh') ? repo.taglineZh : repo.taglineEn) || repo.taglineEn || repo.description);
   const room = Math.max(24, TITLE_MAX - Array.from(name).length - 2);
-  const title = what ? d('metaTitle', { name, what: clip(what, room) }) : name;
+  const title = what ? d('metaTitle', { name, what: noFinalStop(clip(what, room)) }) : name;
 
-  const leaf = repo.categoryPath[0] ? findCategory(tree, repo.categoryPath[0]) : undefined;
+  // The first label the category tree knows (app shelves such as apps/ai/… are not in it).
+  const leaf = repo.categoryPath.map((c) => findCategory(tree, c)).find(Boolean);
   const facts = [
     d('metaStars', { n: num.format(repo.stars) }),
     repo.weeklyIncrease != null && repo.weeklyIncrease > 0 ? d('metaWeek', { n: num.format(repo.weeklyIncrease) }) : null,
@@ -291,7 +292,7 @@ export default async function RepoDetailPage({ params }: { params: Params }) {
       '@context': 'https://schema.org',
       '@type': 'SoftwareSourceCode',
       name: repo.fullName,
-      description: squash(lead || repo.description) || undefined,
+      description: plainText(lead || repo.description) || undefined,
       url: pageUrl,
       codeRepository: repo.htmlUrl,
       programmingLanguage: repo.language || undefined,
