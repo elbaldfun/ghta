@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { enterLocale } from '@/i18n/locale';
 import { PageShell } from '@/components/rank/PageShell';
-import { alternatesFor } from '@/lib/seo';
+import { pageMeta } from '@/lib/seo';
 
 export async function generateMetadata({
   params: { locale },
@@ -11,7 +11,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const t = await getTranslations({ locale, namespace: 'privacy' });
   // Legal boilerplate has no search value and would dilute the site's index.
-  return { alternates: alternatesFor(locale, '/privacy'), title: t('title'), robots: { index: false, follow: true } };
+  return pageMeta(locale, '/privacy', { title: t('title'), robots: { index: false, follow: true } });
 }
 
 // Section keys render in this order; each has a heading and a body in messages.

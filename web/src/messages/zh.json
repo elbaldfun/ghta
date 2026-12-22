@@ -643,7 +643,11 @@
     "rankSame": "与昨天相同",
     "topicsTitle": "话题",
     "dataLabel": "数据说明",
-    "dataNote": "star、fork、issue 与发版来自 GitHub 公开接口；每日新增是相邻两次抓取的差值，隔天抓取时均摊到中间每一天。StarRank 不给项目打综合分，只列可核实的原始信号。"
+    "dataNote": "star、fork、issue 与发版来自 GitHub 公开接口；每日新增是相邻两次抓取的差值，隔天抓取时均摊到中间每一天。StarRank 不给项目打综合分，只列可核实的原始信号。",
+    "metaTitle": "{name}：{what}",
+    "metaStars": "{n} 星",
+    "metaWeek": "近 7 天 +{n} 星",
+    "metaLeadFallback": "{name}：GitHub 开源项目"
   },
   "aiPage": {
     "kicker": "AI 专区",

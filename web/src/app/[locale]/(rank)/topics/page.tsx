@@ -7,7 +7,7 @@ import { ErrorState } from '@/components/rank/ErrorState';
 import { formatCompact } from '@/lib/rank-data';
 import { PageShell } from '@/components/rank/PageShell';
 import { boardHref } from '@/lib/board-url';
-import { alternatesFor } from '@/lib/seo';
+import { pageMeta } from '@/lib/seo';
 import { GithubTabs } from '@/components/rank/GithubTabs';
 
 export async function generateMetadata({
@@ -16,7 +16,7 @@ export async function generateMetadata({
   params: { locale: string };
 }): Promise<Metadata> {
   const t = await getTranslations({ locale, namespace: 'rank' });
-  return { alternates: alternatesFor(locale, '/topics'), title: t('topicsTitle'), description: t('topicsSubtitle') };
+  return pageMeta(locale, '/topics', { title: t('topicsTitle'), description: t('topicsSubtitle') });
 }
 
 export default async function TopicsPage({

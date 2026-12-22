@@ -10,7 +10,7 @@ import {
   type TypeFacet,
 } from '@/lib/data';
 import { boardHref, boardPath, type BoardFilters } from '@/lib/board-url';
-import { alternatesFor } from '@/lib/seo';
+import { pageMeta } from '@/lib/seo';
 
 /**
  * Sends a request to the one URL that shows these filters, so every board has
@@ -49,9 +49,7 @@ export async function boardMetadata(locale: string, f: BoardFilters): Promise<Me
     f.type ? getFacets() : Promise.resolve([]),
   ]);
   const name = subject(t, locale, tree, facets, f);
-  return {
+  return pageMeta(locale, boardPath(f), {
     title: name ? t('boardTitle', { name }) : t('homeTitle'),
-    description: name ? t('boardDescription', { name }) : t('homeSubtitle'),
-    alternates: alternatesFor(locale, boardPath(f)),
-  };
+    description: name ? t('boardDescription', { name }) : t('homeSubtitle') });
 }

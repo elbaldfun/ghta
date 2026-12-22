@@ -9,7 +9,7 @@ import { PageShell } from '@/components/rank/PageShell';
 import { fmtInt, srButton } from '@/components/ui';
 import { CategoryNav, type NavChip } from '@/components/catnav/CategoryNav';
 import { AppTile, OS_NAME } from '@/components/apps/AppTile';
-import { alternatesFor } from '@/lib/seo';
+import { pageMeta } from '@/lib/seo';
 
 // Fetched per request (backend caches ~1h); avoids baking an empty page on a
 // build where the backend is unreachable.
@@ -76,7 +76,7 @@ export async function generateMetadata({
   params: { locale: string };
 }): Promise<Metadata> {
   const t = await getTranslations({ locale, namespace: 'appsPage' });
-  return { alternates: alternatesFor(locale, '/apps'), title: t('title'), description: t('lead') };
+  return pageMeta(locale, '/apps', { title: t('title'), description: t('lead') });
 }
 
 export default async function AppsPage({
@@ -206,8 +206,7 @@ export default async function AppsPage({
               key: x.key,
               label: x.name,
               href: href({ kind: x.key === 'all' ? '' : x.key, page: 1 }),
-              active: (kind || 'all') === x.key,
-            })),
+              active: (kind || 'all') === x.key })),
           },
           {
             key: 'os',
@@ -217,8 +216,7 @@ export default async function AppsPage({
               key: x.key,
               label: x.name,
               href: href({ os: x.key === 'all' ? '' : x.key, page: 1 }),
-              active: (os || 'all') === x.key,
-            })),
+              active: (os || 'all') === x.key })),
           },
         ]}
         sort={{
@@ -233,8 +231,7 @@ export default async function AppsPage({
             ...c,
             // rank.shelfMDesc_<group> comes with the ranking line's copy; until then no line.
             desc: tr.has(`shelfMDesc_${c.key}`) ? (tr(`shelfMDesc_${c.key}` as never) as string) : undefined,
-            top: overview?.shelves.find((x) => x.key === c.key)?.top.map((r) => r.name),
-          })),
+            top: overview?.shelves.find((x) => x.key === c.key)?.top.map((r) => r.name) })),
         }}
       />
 

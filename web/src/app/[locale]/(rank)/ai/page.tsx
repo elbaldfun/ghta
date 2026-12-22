@@ -17,7 +17,7 @@ import {
 } from '@/lib/data';
 import { boardHref } from '@/lib/board-url';
 import { fmtParams } from '@/lib/front-page';
-import { alternatesFor } from '@/lib/seo';
+import { pageMeta } from '@/lib/seo';
 import { PageShell } from '@/components/rank/PageShell';
 import { CopyCommand } from '@/components/rank/CopyCommand';
 import { Delta, Kicker, Segmented, fmtInt, fmtTotal } from '@/components/ui';
@@ -33,7 +33,7 @@ type Pillar = (typeof PILLARS)[number];
 
 export async function generateMetadata({ params: { locale } }: { params: { locale: string } }): Promise<Metadata> {
   const t = await getTranslations({ locale, namespace: 'aiPage' });
-  return { alternates: alternatesFor(locale, '/ai'), title: t('title'), description: t('lead') };
+  return pageMeta(locale, '/ai', { title: t('title'), description: t('lead') });
 }
 
 const repoHref = (fullName: string) => `/repo/${fullName}`;
@@ -237,8 +237,7 @@ export default async function AiPage({
                 key: p,
                 label: pillarName(p),
                 href: p === 'skill' ? '/ai#eco' : `/ai?eco=${p}#eco`,
-                active: p === pillar,
-              }))}
+                active: p === pillar }))}
             />
           }
         >

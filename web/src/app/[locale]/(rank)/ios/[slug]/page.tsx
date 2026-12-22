@@ -21,7 +21,7 @@ import {
   isCountry,
   type ChartPlace,
 } from '@/lib/api/ios';
-import { alternatesFor } from '@/lib/seo';
+import { pageMeta } from '@/lib/seo';
 
 export const revalidate = 3600;
 
@@ -40,18 +40,15 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   if (res.error !== null) return {};
   const a = res.data;
   const t = await getTranslations({ locale: params.locale, namespace: 'ios' });
-  return {
+  return pageMeta(params.locale, appPath(id), {
     title: `${a.name} · App Store`,
     description: t('detailDescription', {
       name: a.name,
       developer: a.developer ?? '',
       rating: a.ratings > 0 ? a.rating.toFixed(1) : '—',
-      country: countryName(a.homeCountry ?? 'us', params.locale),
-    }),
-    alternates: alternatesFor(params.locale, appPath(id)),
+      country: countryName(a.homeCountry ?? 'us', params.locale) }),
     // Off every chart for a week, or never rated: a frozen, thin listing.
-    robots: a.listed && a.ratings > 0 ? undefined : { index: false, follow: true },
-  };
+    robots: a.listed && a.ratings > 0 ? undefined : { index: false, follow: true } });
 }
 
 export default async function IOSSlugPage({ params }: { params: Params }) {

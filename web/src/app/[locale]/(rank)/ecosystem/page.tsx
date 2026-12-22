@@ -7,7 +7,7 @@ import { RankTable } from '@/components/rank/RankTable';
 import { ErrorState } from '@/components/rank/ErrorState';
 import { Pagination } from '@/components/rank/Pagination';
 import { PageShell } from '@/components/rank/PageShell';
-import { alternatesFor } from '@/lib/seo';
+import { pageMeta } from '@/lib/seo';
 import { GithubTabs } from '@/components/rank/GithubTabs';
 
 export async function generateMetadata({
@@ -16,7 +16,7 @@ export async function generateMetadata({
   params: { locale: string };
 }): Promise<Metadata> {
   const t = await getTranslations({ locale, namespace: 'rank' });
-  return { alternates: alternatesFor(locale, '/ecosystem'), title: t('ecoTitle'), description: t('ecoSubtitle') };
+  return pageMeta(locale, '/ecosystem', { title: t('ecoTitle'), description: t('ecoSubtitle') });
 }
 
 const PILLARS: EcoPillar[] = ['all', 'skill', 'mcp', 'agent'];
@@ -105,8 +105,7 @@ export default async function EcosystemPage({
           entries={items.map((item, i) => ({
             item,
             rank: (page - 1) * PER_PAGE + i + 1,
-            series: trends[item.externalId],
-          }))}
+            series: trends[item.externalId] }))}
         />
       )}
       {items.length > 0 && (

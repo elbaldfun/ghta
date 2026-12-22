@@ -643,7 +643,11 @@
     "rankSame": "昨日と同じ",
     "topicsTitle": "トピック",
     "dataLabel": "データについて",
-    "dataNote": "スター、fork、issue、リリースは GitHub の公開 API から取得しています。日別の増加は連続する2回の取得値の差で、1日おきに取得する場合は間の日に均等に割り振ります。StarRank は総合スコアを付けず、確認できる生のシグナルだけを掲載します。"
+    "dataNote": "スター、fork、issue、リリースは GitHub の公開 API から取得しています。日別の増加は連続する2回の取得値の差で、1日おきに取得する場合は間の日に均等に割り振ります。StarRank は総合スコアを付けず、確認できる生のシグナルだけを掲載します。",
+    "metaTitle": "{name}：{what}",
+    "metaStars": "スター {n}",
+    "metaWeek": "7日間で +{n}",
+    "metaLeadFallback": "{name}：GitHub のオープンソースプロジェクト"
   },
   "aiPage": {
     "kicker": "AI",

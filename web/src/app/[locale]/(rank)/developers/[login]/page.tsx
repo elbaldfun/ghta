@@ -16,7 +16,7 @@ import {
 import { dailySeries } from '@/lib/front-page';
 import { DailyBars, fmtInt, fmtTotal } from '@/components/ui';
 import { PageShell } from '@/components/rank/PageShell';
-import { alternatesFor } from '@/lib/seo';
+import { pageMeta } from '@/lib/seo';
 
 const LOGIN = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;
 
@@ -46,11 +46,9 @@ export async function generateMetadata({
   const data = await load(login);
   if (!data) return { robots: { index: false } };
   const name = data.profile?.name || login;
-  return {
-    alternates: alternatesFor(locale, `/developers/${login}`),
+  return pageMeta(locale, `/developers/${login}`, {
     title: t('metaTitle', { name }),
-    description: data.profile?.bio || t('metaDesc', { name, n: data.repos.total }),
-  };
+    description: data.profile?.bio || t('metaDesc', { name, n: data.repos.total }) });
 }
 
 function Gain({ value, strong = false }: { value: number | null | undefined; strong?: boolean }) {

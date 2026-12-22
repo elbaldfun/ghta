@@ -7,7 +7,7 @@ import { Segmented } from '@/components/ui';
 import { NewRow } from '@/components/ios/NewRow';
 import { RememberCountry } from '@/components/ios/RememberCountry';
 import { COUNTRY_COOKIE, IOS_CHARTS, IOS_COUNTRIES, chartPath, countryName, getNew, isCountry, newPath } from '@/lib/api/ios';
-import { alternatesFor } from '@/lib/seo';
+import { pageMeta } from '@/lib/seo';
 
 // One page per storefront, refreshed hourly: the view is rebuilt once a day,
 // right after the charts are read at 09:00 UTC.
@@ -19,11 +19,9 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   if (!isCountry(params.slug)) return {};
   const t = await getTranslations({ locale: params.locale, namespace: 'ios' });
   const country = countryName(params.slug, params.locale);
-  return {
+  return pageMeta(params.locale, newPath(params.slug), {
     title: t('newPageTitle', { country }),
-    description: t('newPageDescription', { country }),
-    alternates: alternatesFor(params.locale, newPath(params.slug)),
-  };
+    description: t('newPageDescription', { country }) });
 }
 
 export default async function IOSNewPage({ params }: { params: Params }) {
