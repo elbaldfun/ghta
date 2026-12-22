@@ -5,8 +5,14 @@
 #   ssh 24.199.88.38 /opt/edge/bin/apply-site starrank < deploy/starrank.caddy
 #
 # Caddy fetches and renews the Let's Encrypt certificates automatically.
-# Requires every hostname below to resolve to this droplet with Cloudflare
-# proxying OFF (grey cloud), otherwise the ACME challenge cannot reach us.
+# starrank.dev may sit behind the Cloudflare proxy (orange cloud, SSL mode
+# "Full (strict)"); the ACME HTTP challenge passes through it, as it does for
+# opticdrop.app. Keep api.starrank.dev on DNS only (grey cloud): the MCP rate
+# limiter keys on the peer address, which would become Cloudflare's.
+#
+# Behind the proxy remote_ip is a Cloudflare address, so the IP blocks below
+# also match Cf-Connecting-Ip. A direct client can forge that header, but only
+# to get itself refused.
 #
 # ghta-web / ghta-api are the aliases the services take on the shared `edge`
 # network (see docker-compose.yml).
@@ -26,6 +32,58 @@ starrank.dev {
 	# they reach the app.
 	@scrapers remote_ip 43.172.0.0/15
 	respond @scrapers "Forbidden" 403
+	@scrapers_cf header_regexp Cf-Connecting-Ip ^43\.17[23]\.
+	respond @scrapers_cf "Forbidden" 403
+
+	# Google Cloud us-central1 host crawling localized repo pages since
+	# 2026-12-21 23:00 UTC (~1.6 req/s, 9.6% of requests, all server-rendered):
+	# Chrome/131 UA with only Accept/Accept-Encoding/Accept-Language, no
+	# Sec-Ch-Ua, Sec-Fetch-* or cookies.
+	@gcp_scraper remote_ip 35.209.61.3/32
+	respond @gcp_scraper "Forbidden" 403
+	@gcp_scraper_cf header Cf-Connecting-Ip 35.209.61.3
+	respond @gcp_scraper_cf "Forbidden" 403
+
+	# Headless Chrome pool on Chinese residential IPs (2026-12-17: ~28% of all
+	# requests, mostly 05:00–07:00 Beijing time). Real Chrome sends
+	# "zh-CN,zh;q=0.9…"; this pool sends the bare value and never keeps cookies.
+	# WeChat's in-app browser sends the bare value too, so it is let through.
+	@zhcn_pool {
+		header Accept-Language zh-CN
+		not header Cookie *
+		not header User-Agent *MicroMessenger*
+	}
+	respond @zhcn_pool "Forbidden" 403
+
+	# Proxy pool that claims Mac Chrome 135 but sends no Accept-Language and an
+	# odd Want-Digest header (2026-12-16/17: 18–23%, later ~5% of requests).
+	@mac135_pool {
+		header User-Agent *Chrome/135.0.0.0*
+		header Want-Digest *
+		not header Accept-Language *
+	}
+	respond @mac135_pool "Forbidden" 403
+
+	# Chrome-claiming pool on Chinese residential IPs that never sends
+	# Sec-Fetch-* (2026-12-17 07–09 UTC: ~47% of requests, p95 up to 17s).
+	# Real Chrome sends Sec-Fetch-Mode on every HTTPS request; this pool sends
+	# Sec-Ch-Ua without it, spreads Chrome 121–154 evenly, makes a median of
+	# one request per IP and always uses this exact Accept-Language.
+	@nosecfetch_pool {
+		header_regexp User-Agent "Windows NT.*Chrome/"
+		header Accept-Language "zh-CN,zh;q=0.9,en;q=0.8"
+		not header Sec-Fetch-Mode *
+	}
+	respond @nosecfetch_pool "Forbidden" 403
+
+	# Self-identified crawlers of no use to the site (owner's call, 2026-12-22;
+	# together ~43% of declared-bot requests). robots.txt stays readable so they
+	# can see they are disallowed; keep this list in step with web/src/app/robots.ts.
+	@unwanted_bots {
+		header_regexp User-Agent (?i)(SemrushBot|MJ12bot|ElevenlabsCrawler|Epochal-Search)
+		not path /robots.txt
+	}
+	respond @unwanted_bots "Forbidden" 403
 
 	reverse_proxy ghta-web:3000
 
